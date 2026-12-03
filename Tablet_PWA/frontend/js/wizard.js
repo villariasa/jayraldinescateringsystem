@@ -18,6 +18,7 @@ const STEPS = [
 ];
 
 const SURVEY_OPTIONS = [
+  { value: "previous_client", label: "Previous Client / Rebooking" },
   { value: "word_of_mouth", label: "Word of Mouth / Personal Referral (Friend, Family, Colleague, or Business Partner)" },
   { value: "social_media", label: "Social Media (Facebook, Instagram, TikTok, LinkedIn, YouTube)" },
   { value: "search_engine", label: "Search Engine (Google, Bing, Yahoo search results)" },

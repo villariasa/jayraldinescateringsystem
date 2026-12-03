@@ -835,7 +835,12 @@ class SurveySourceChart(QVBoxLayout):
             self._add_legend_table(db_data)
 
     def _add_legend_table(self, db_data: list[dict]):
-        """Render a two-column legend under the chart: color dot + name ×count (%)."""
+        """Render a two-column legend under the chart: color dot + name ×count (%).
+
+        Each row is clickable — it opens a dialog listing the actual bookings
+        behind that source's count (ref, customer, event date), so the chart
+        isn't just a bare number with no way to verify/trace it back.
+        """
         total = sum(r["count"] for r in db_data) or 1  # % denominator, guard zero
         grid = QHBoxLayout()
         grid.setSpacing(8)
@@ -845,18 +850,22 @@ class SurveySourceChart(QVBoxLayout):
             pct = r["count"] / total * 100
             color = self._COLORS[i % len(self._COLORS)]
             row_w = QWidget()
+            row_w.setCursor(Qt.PointingHandCursor)
+            row_w.setToolTip("Click to view the bookings behind this count")
             row_l = QHBoxLayout(row_w)
             row_l.setContentsMargins(0, 2, 0, 2)
             row_l.setSpacing(6)
             dot = QLabel("●")
             dot.setStyleSheet(f"color:{color}; font-size:14px;")
             dot.setFixedWidth(16)
-            lbl = QLabel(f"{r['source']}  <span style='color:#6B7280;font-size:11px;'>×{r['count']} ({pct:.0f}%)</span>")
+            lbl = QLabel(f"<u>{r['source']}</u>  <span style='color:#6B7280;font-size:11px;'>×{r['count']} ({pct:.0f}%)</span>")
             lbl.setTextFormat(Qt.RichText)
             lbl.setStyleSheet("font-size:12px;")
             row_l.addWidget(dot)
             row_l.addWidget(lbl)
             row_l.addStretch()
+            bookings = r.get("bookings", [])
+            row_w.mousePressEvent = lambda _e, s=r["source"], bks=bookings: self._show_source_bookings(s, bks)
             # Alternate rows between the two columns (even→left, odd→right).
             if i % 2 == 0:
                 left_col.addWidget(row_w)
@@ -867,6 +876,64 @@ class SurveySourceChart(QVBoxLayout):
         grid.addLayout(left_col)
         grid.addLayout(right_col)
         self.addLayout(grid)
+
+    def _show_source_bookings(self, source: str, bookings: list[dict]):
+        """Dialog listing the bookings that reported ``source`` on the survey."""
+        from PySide6.QtWidgets import QDialog, QScrollArea as _ScrollArea
+        from html import escape as escape_html
+
+        dlg = QDialog()
+        dlg.setWindowTitle(f"Bookings — {source}")
+        dlg.resize(460, 480)
+        lay = QVBoxLayout(dlg)
+        lay.setContentsMargins(20, 20, 20, 16)
+        lay.setSpacing(10)
+
+        title = QLabel(f"<b>{source}</b>")
+        title.setStyleSheet("font-size:15px;")
+        lay.addWidget(title)
+        sub = QLabel(f"{len(bookings)} booking{'s' if len(bookings) != 1 else ''} reported this source")
+        sub.setObjectName("subtitle")
+        lay.addWidget(sub)
+
+        scroll = _ScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        inner = QWidget()
+        inner_lay = QVBoxLayout(inner)
+        inner_lay.setSpacing(8)
+
+        if not bookings:
+            empty = QLabel("No bookings found.")
+            empty.setObjectName("subtitle")
+            inner_lay.addWidget(empty)
+        else:
+            for b in sorted(bookings, key=lambda x: x.get("event_date") or "", reverse=True):
+                card = QFrame()
+                card.setObjectName("card")
+                card_lay = QVBoxLayout(card)
+                card_lay.setContentsMargins(12, 10, 12, 10)
+                card_lay.setSpacing(2)
+                ref = b.get("booking_ref") or f"#{b.get('booking_id')}"
+                name = b.get("customer_name") or "—"
+                ev_date = b.get("event_date") or "—"
+                top = QLabel(f"<b>{escape_html(str(ref))}</b> — {escape_html(str(name))}")
+                top.setStyleSheet("font-size:13px;")
+                date_lbl = QLabel(f"Event date: {ev_date}")
+                date_lbl.setObjectName("subtitle")
+                card_lay.addWidget(top)
+                card_lay.addWidget(date_lbl)
+                inner_lay.addWidget(card)
+        inner_lay.addStretch()
+        scroll.setWidget(inner)
+        lay.addWidget(scroll, 1)
+
+        close_btn = QPushButton("Close")
+        close_btn.setObjectName("secondaryButton")
+        close_btn.clicked.connect(dlg.accept)
+        lay.addWidget(close_btn)
+
+        dlg.exec()
 
     def _on_hover(self, state: bool, source: str, count: int):
         """Tooltip showing a survey source and its booking count."""

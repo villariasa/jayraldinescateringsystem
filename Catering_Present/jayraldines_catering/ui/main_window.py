@@ -206,7 +206,7 @@ class MainWindow(QMainWindow):
             self._floating_ai.setVisible(can_view_ai)
             self._floating_ai.show()
             self._floating_ai.raise_()
-            self._navigate(0)
+            self._navigate_to_default_page()
             QTimer.singleShot(400, self._show_welcome_greeting)
             if can_view_ai:
                 QTimer.singleShot(1500, self._floating_ai.check_and_show_morning_briefing)
@@ -249,7 +249,7 @@ class MainWindow(QMainWindow):
         dashboard (index 0)."""
         self.root_stack.setCurrentWidget(self.app_shell)
         self._reload_user_session()
-        self._navigate(0)
+        self._navigate_to_default_page()
 
     def _show_welcome_greeting(self):
         """Show a transient 'Welcome, <name>!' toast identifying the signed-in
@@ -285,7 +285,7 @@ class MainWindow(QMainWindow):
                 return
             target_idx = unloaded[idx_pos]
             perm_key = self.PAGE_MODULE_PERM.get(target_idx, "dashboard")
-            if target_idx == 0 or SessionManager.has_permission(perm_key, "view"):
+            if SessionManager.has_permission(perm_key, "view"):
                 try:
                     p = self._get_page(target_idx)
                     # Silently warm up data if page has a reload/do_reload method and is dirty
@@ -430,7 +430,7 @@ class MainWindow(QMainWindow):
         1: "bookings",
         2: "customers",
         3: "menu",
-        4: "bookings",
+        4: "calendar",
         5: "cashflow",
         6: "cashflow",
         7: "reports",
@@ -439,20 +439,32 @@ class MainWindow(QMainWindow):
         10: "settings",
     }
 
+    def _navigate_to_default_page(self):
+        """Open the first page (in PAGE_MODULE_PERM order) the current user
+        has "view" on, so a user without Dashboard access doesn't land on a
+        blank/denied screen right after login. Falls back to Settings (10)
+        in the unlikely case a user has no viewable pages at all."""
+        from utils.auth import SessionManager
+        for idx in sorted(self.PAGE_MODULE_PERM):
+            perm_key = self.PAGE_MODULE_PERM[idx]
+            if SessionManager.has_permission(perm_key, "view"):
+                self._navigate(idx)
+                return
+        self._navigate(10)
+
     def _navigate(self, index: int):
         """Switch the visible page to ``index`` after a permission check.
 
-        Dashboard (0) is always allowed; any other page requires the logged-in
-        user to hold "view" on its permission key, otherwise an "Access Denied"
-        toast is shown and navigation is aborted. On first-ever open of a page
-        a loading overlay is displayed and the heavy construction is deferred a
+        Every page — including Dashboard — requires the logged-in user to
+        hold "view" on its permission key; otherwise an "Access Denied" toast
+        is shown and navigation is aborted. On first-ever open of a page a
+        loading overlay is displayed and the heavy construction is deferred a
         few ms so the spinner animates smoothly; subsequent visits switch
         instantly via :meth:`_do_navigate`.
         """
         from utils.auth import SessionManager
         perm_key = self.PAGE_MODULE_PERM.get(index, "dashboard")
-        # Dashboard (index 0) is always allowed for all logged in users
-        if index != 0 and SessionManager.is_logged_in():
+        if SessionManager.is_logged_in():
             if not SessionManager.has_permission(perm_key, "view"):
                 disp_name = perm_key.replace("_", " ").title()
                 if perm_key == "ai_chef_jay":
@@ -648,7 +660,7 @@ class MainWindow(QMainWindow):
             p = self._pages[10]
             if hasattr(p, "reload"):
                 p.reload()
-        self._navigate(0)
+        self._navigate_to_default_page()
         self._show_welcome_greeting()
 
     def _on_search(self, text):

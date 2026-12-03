@@ -202,6 +202,8 @@ def _field_label(text):
 # mapped to their human-readable labels, mirroring utils.repository's
 # _SURVEY_SOURCE_LABELS mapping used for the reports chart.
 _SURVEY_SOURCE_LABELS = {
+    "previous_client": "Previous Client / Rebooking",
+    "rebooking": "Previous Client / Rebooking",
     "word_of_mouth": "Word of Mouth / Personal Referral",
     "personal_referral": "Word of Mouth / Personal Referral",
     "social_media": "Social Media",
@@ -2393,7 +2395,13 @@ class BookingModal(QDialog):
         self.f_pay_package_total.setPrefix("₱ ")
         self.f_pay_package_total.setFixedHeight(34)
         self.f_pay_package_total.setMinimumWidth(130)
-        
+
+        # Tracks whether the user has deliberately retyped the base total THIS
+        # session. Only set once the field's valueChanged is connected below,
+        # so the programmatic seed on the next line never counts as an
+        # "override" — see _save()'s use of this flag for why that matters.
+        self._base_total_overridden = False
+
         # Seed the editable base total from stored base total (on edit) or pax x selected package rate.
         pax_val = self.f_pax.value()
         initial_base_total = 0.0
@@ -2410,6 +2418,7 @@ class BookingModal(QDialog):
                 initial_base_total = pax_val * rate
         self.f_pay_package_total.setValue(initial_base_total)
         self.f_pay_package_total.valueChanged.connect(lambda: self._update_cost())
+        self.f_pay_package_total.valueChanged.connect(self._mark_base_total_overridden)
 
         pax_lay.addWidget(self.lbl_pax_title)
         pax_lay.addWidget(self.f_pay_pax)
@@ -2600,6 +2609,17 @@ class BookingModal(QDialog):
         row_w.hide()
         row_w.deleteLater()
         self._update_cost()
+
+    def _mark_base_total_overridden(self, *_args):
+        """Flag that the Base Total field was changed after its initial seed.
+
+        _save() uses this to decide whether to trust the field's current
+        value as a deliberate manual override, or to ignore it and recompute
+        the package-only base fresh from the current selection — which is
+        what prevents a stale/already-addons-inclusive stored base total from
+        being compounded with the add-ons total again on save.
+        """
+        self._base_total_overridden = True
 
     def _update_cost(self):
         """Recompute the live cost breakdown (base + add-ons + deposit) and update labels.
@@ -2993,11 +3013,28 @@ class BookingModal(QDialog):
             else:
                 addon_summary_list.append(f"{label} (₱{amt:,.0f})")
 
-        # Package base total: prefer the manually-editable field, else pax x rate.
-        if hasattr(self, "f_pay_package_total") and self.f_pay_package_total.value() > 0:
+        # Package base total: recomputed fresh from the current package/pax (or
+        # food-set/custom) selection by default. We deliberately do NOT trust a
+        # value merely inherited from a previous save (e.g. the stored
+        # bk_base_total loaded when this booking was opened for editing) —
+        # if that figure had ever drifted to include add-ons (from a past bug,
+        # or a stray manual edit), reusing it here would double-count the
+        # add-ons on every subsequent save. Only a value the user deliberately
+        # retyped THIS session (tracked by _base_total_overridden) is honored
+        # as an intentional manual override.
+        if order_type == "food_set":
+            fresh_base_total = sum(s["unit_price"] * s["quantity"] for s in sets_payload)
+        else:
+            fresh_base_total = float(pax * rate)
+
+        if getattr(self, "_base_total_overridden", False) and hasattr(self, "f_pay_package_total") and self.f_pay_package_total.value() > 0:
+            base_total = self.f_pay_package_total.value()
+        elif fresh_base_total > 0:
+            base_total = fresh_base_total
+        elif hasattr(self, "f_pay_package_total"):
             base_total = self.f_pay_package_total.value()
         else:
-            base_total = float(pax * rate)
+            base_total = 0.0
 
         grand_total = max(0.0, base_total + addons_total)  # never negative
         total = grand_total

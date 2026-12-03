@@ -1048,7 +1048,9 @@ class DashboardPage(QWidget):
 
         # Date Filtering Toolbar — mode drives which repository query/labels are
         # used; start/end/date hold the resolved range for the active mode.
-        self._filter_mode = "all"
+        # The Dashboard is intentionally locked to "today" only (no All Time /
+        # Week / Month / Year / Specific Date) — see the widgets hidden below.
+        self._filter_mode = "today"
         self._filter_start = None
         self._filter_end = None
         self._filter_date = None
@@ -1064,6 +1066,9 @@ class DashboardPage(QWidget):
         f_lbl.setStyleSheet("font-weight: 700; font-size: 13px;")
         f_lay.addWidget(f_icon)
         f_lay.addWidget(f_lbl)
+        # Dashboard is locked to today-only — "Date Filter:" no longer applies.
+        f_icon.setVisible(False)
+        f_lbl.setVisible(False)
 
         self._btn_all_time = QPushButton("All Time")
         self._btn_all_time.setObjectName("primaryButton")
@@ -1124,6 +1129,17 @@ class DashboardPage(QWidget):
         f_lay.addWidget(self._btn_this_month)
         f_lay.addWidget(self._btn_this_year)
 
+        # Dashboard shows today's status only — every other preset (All Time,
+        # Today's own dropdown, Week, Month, Year) is hidden so there is
+        # nothing else to pick. The widgets are kept (just hidden) rather than
+        # removed so the rest of this page's code — which references them via
+        # getattr(..., None) / hasattr — keeps working unchanged.
+        self._btn_all_time.setVisible(False)
+        self._btn_today.setVisible(False)
+        self._btn_this_week.setVisible(False)
+        self._btn_this_month.setVisible(False)
+        self._btn_this_year.setVisible(False)
+
         # Year sub-selector only — Month/Week no longer have their own
         # always-visible combo (that was the duplicate-selector bug); picking
         # a month/week now happens directly from the Month/Week pill's own
@@ -1151,6 +1167,7 @@ class DashboardPage(QWidget):
         spec_lbl = QLabel("Specific Date:")
         spec_lbl.setObjectName("subtitle")
         f_lay.addWidget(spec_lbl)
+        spec_lbl.setVisible(False)
 
         from PySide6.QtWidgets import QDateEdit
         from PySide6.QtCore import QDate
@@ -1160,15 +1177,27 @@ class DashboardPage(QWidget):
         self._date_picker.setFixedHeight(32)
         self._date_picker.dateChanged.connect(lambda qd: self._set_date_filter(qd.toString("yyyy-MM-dd")))
         f_lay.addWidget(self._date_picker)
+        self._date_picker.setVisible(False)
 
         f_lay.addStretch()
-        self._filter_status_lbl = QLabel("Showing: All Time Overview")
+        _today_str = datetime.now().date().strftime("%Y-%m-%d")
+        self._filter_status_lbl = QLabel(f"Showing: Today's Metrics ({datetime.now().date().strftime('%b %d, %Y')})")
         self._filter_status_lbl.setStyleSheet("color: #E11D48; font-weight: 700; font-size: 12px;")
         f_lay.addWidget(self._filter_status_lbl)
 
         self.lay.addWidget(filter_bar)
         self._populate_period_years()
         self._refresh_period_button_labels()
+
+        # Lock the dashboard to today's data. Set the resolved range directly
+        # (matching what _set_date_filter_mode("today") computes) instead of
+        # calling that method here — it ends by calling _load_data(), and the
+        # KPI card widgets it touches aren't built yet at this point in
+        # __init__ (they're created further below). Actual data loading
+        # still happens lazily via showEvent(), same as before.
+        self._filter_start = _today_str
+        self._filter_end = _today_str
+        self._filter_date = _today_str
 
         self.slideshow = WelcomeHeroSlideshow(self.content)
         self.slideshow.new_booking_requested.connect(self.new_booking_requested.emit)

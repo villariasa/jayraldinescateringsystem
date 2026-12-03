@@ -17,6 +17,8 @@ from utils.logger import get_logger
 log = get_logger()
 
 ALL_MODULES = [
+    "dashboard",
+    "calendar",
     "customers",
     "bookings",
     "menu",
@@ -28,6 +30,8 @@ ALL_MODULES = [
 ]
 
 MODULE_DISPLAY_NAMES = {
+    "dashboard": "Dashboard",
+    "calendar": "Calendar",
     "customers": "Customers",
     "bookings": "Bookings & Orders",
     "menu": "Menu & Packages",
@@ -37,6 +41,12 @@ MODULE_DISPLAY_NAMES = {
     "settings": "System Settings",
     "ai_chef_jay": "Chef Jay AI Assistant",
 }
+
+# Dashboard/Calendar are read-only overview screens — only "View" is
+# meaningful for them. The permissions matrix UI still shows all four
+# columns for layout consistency, but Create/Edit/Delete simply have no
+# effect for these two modules.
+VIEW_ONLY_MODULES = {"dashboard", "calendar"}
 
 
 # ── Password Validation & Hashing ──────────────────────────────────────────

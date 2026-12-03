@@ -6446,6 +6446,8 @@ def get_expense_breakdown(year: int, month: Optional[int] = None) -> list[dict]:
 
 
 _SURVEY_SOURCE_LABELS = {
+    "previous_client": "Previous Client / Rebooking",
+    "rebooking": "Previous Client / Rebooking",
     "word_of_mouth": "Word of Mouth / Personal Referral",
     "personal_referral": "Word of Mouth / Personal Referral",
     "social_media": "Social Media",
@@ -6466,6 +6468,11 @@ def get_survey_source_breakdown(year: int = None) -> list[dict]:
     (a booking can select more than one, so a booking with 2 selections
     increments both of their counts). Parsing/counting is done in Python
     rather than in SQL so it behaves identically on SQLite and Postgres.
+
+    Each returned entry also carries the actual bookings behind that count
+    (booking id/ref/customer/event date) so the Reports screen can drill down
+    from a source straight to the bookings that reported it, instead of just
+    showing a bare number.
     """
     import json
 
@@ -6473,7 +6480,7 @@ def get_survey_source_breakdown(year: int = None) -> list[dict]:
         if year:
             if db.get_engine_type() == "postgres":
                 sql = """
-                    SELECT bk_survey_source
+                    SELECT bk_id, bk_booking_ref, bk_customer_name, bk_event_date, bk_survey_source
                     FROM bookings
                     WHERE bk_survey_source IS NOT NULL AND bk_survey_source != ''
                       AND bk_status != 'CANCELLED'
@@ -6481,7 +6488,7 @@ def get_survey_source_breakdown(year: int = None) -> list[dict]:
                 """
             else:
                 sql = """
-                    SELECT bk_survey_source
+                    SELECT bk_id, bk_booking_ref, bk_customer_name, bk_event_date, bk_survey_source
                     FROM bookings
                     WHERE bk_survey_source IS NOT NULL AND bk_survey_source != ''
                       AND bk_status != 'CANCELLED'
@@ -6490,7 +6497,7 @@ def get_survey_source_breakdown(year: int = None) -> list[dict]:
             rows = db.fetchall(sql, (int(year),))
         else:
             rows = db.fetchall("""
-                SELECT bk_survey_source
+                SELECT bk_id, bk_booking_ref, bk_customer_name, bk_event_date, bk_survey_source
                 FROM bookings
                 WHERE bk_survey_source IS NOT NULL AND bk_survey_source != ''
                   AND bk_status != 'CANCELLED'
@@ -6498,7 +6505,7 @@ def get_survey_source_breakdown(year: int = None) -> list[dict]:
     except Exception:
         return []
 
-    counts: dict = {}
+    buckets: dict = {}  # label -> {"count": int, "bookings": [...]}
     for r in rows or []:
         raw = r["bk_survey_source"]
         if not raw:
@@ -6509,15 +6516,26 @@ def get_survey_source_breakdown(year: int = None) -> list[dict]:
             continue
         if not isinstance(values, list):
             continue
+        seen_labels_this_booking = set()
         for v in values:
             if not isinstance(v, str) or not v:
                 continue
             label = _SURVEY_SOURCE_LABELS.get(v.strip().lower().replace(" ", "_").replace("-", "_"), "Other")
-            counts[label] = counts.get(label, 0) + 1
+            if label in seen_labels_this_booking:
+                continue  # a booking with 2 raw values mapping to the same label counts once
+            seen_labels_this_booking.add(label)
+            bucket = buckets.setdefault(label, {"count": 0, "bookings": []})
+            bucket["count"] += 1
+            bucket["bookings"].append({
+                "booking_id": r["bk_id"],
+                "booking_ref": r["bk_booking_ref"],
+                "customer_name": r["bk_customer_name"],
+                "event_date": r["bk_event_date"],
+            })
 
     return [
-        {"source": label, "count": cnt}
-        for label, cnt in sorted(counts.items(), key=lambda kv: kv[1], reverse=True)
+        {"source": label, "count": b["count"], "bookings": b["bookings"]}
+        for label, b in sorted(buckets.items(), key=lambda kv: kv[1]["count"], reverse=True)
     ]
 
 

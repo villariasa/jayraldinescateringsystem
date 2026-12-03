@@ -24,6 +24,8 @@ from utils.auth import SessionManager
 # The page index is emitted via page_changed; the permission key gates
 # visibility through SessionManager.has_permission(..., "view").
 _NAV_ITEMS = [
+    ("Dashboard", "dashboard", 0, "dashboard"),
+    ("Calendar",  "calendar",  1, "calendar"),
     ("Customers", "customers", 2, "customers"),
     ("Menu",      "menu",      3, "menu"),
     ("Cash Flow", "trending-up", 5, "cashflow"),

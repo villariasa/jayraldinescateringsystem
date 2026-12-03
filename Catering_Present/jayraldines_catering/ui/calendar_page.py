@@ -91,6 +91,13 @@ class DayCell(QFrame):
         # Responsive sizing
         self.setMinimumSize(100, 110)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+
+        # Inline event rows are capped so a busy day doesn't blow out the grid
+        # row / clip its own text; a "Show N more" toggle reveals the rest in
+        # place (see _render_event_rows / _toggle_expand).
+        self._all_events = []
+        self._expanded = False
+        self.EVENTS_CAP = 2
         
         self.layout = QVBoxLayout(self)
         self.layout.setContentsMargins(5, 5, 5, 5)
@@ -165,9 +172,9 @@ class DayCell(QFrame):
         """Populate the cell with a day's bookings.
 
         Sums the pax across ``events`` to colour the header tag (green/gold/red
-        by fullness against the 600-pax cap), clears any previously rendered
-        rows, then adds one label per event with sizing that scales down as the
-        event count grows. No-op for filler cells or empty ``events``.
+        by fullness against the 600-pax cap), then renders the (capped,
+        toggleable) event rows via :meth:`_render_event_rows`. No-op for
+        filler cells or empty ``events``.
 
         :param events: List of event dicts (keys like ``pax``, ``occasion``,
             ``time``, ``color_theme``) for this day.
@@ -176,7 +183,6 @@ class DayCell(QFrame):
             return
 
         total_pax = sum(int(e.get("pax", 0) or 0) for e in events)
-        d_count = len(events)
 
         # 1. Update Header Pax Tag on the top right; colour by capacity band so
         #    near-full (400+) and fully-booked (600) days read at a glance.
@@ -189,22 +195,44 @@ class DayCell(QFrame):
         else:
             self.lbl_pax_tag.setStyleSheet("background-color: rgba(110,231,183,0.22); color: #6ee7b7; font-weight: 700; font-size: 9.5px; padding: 1px 4px; border-radius: 3px;")
 
-        # Clear any existing event items
+        self._all_events = events
+        self._expanded = False
+        self._render_event_rows()
+
+    def _toggle_expand(self):
+        """Flip collapsed/expanded state and re-render the event rows."""
+        self._expanded = not self._expanded
+        self._render_event_rows()
+
+    def _render_event_rows(self):
+        """Render the (possibly capped) event rows plus a "Show N more /
+        Show less" toggle when the day has more events than ``EVENTS_CAP``.
+
+        A busy day used to render every event inline with no cap, which could
+        overflow/clip the cell when there were many bookings in one day.
+        Collapsed view now shows only the first ``EVENTS_CAP`` events; the
+        toggle reveals (and re-hides) the rest in place.
+        """
+        # Clear any existing event items (including a previous toggle label).
         while self.events_box.count():
             item = self.events_box.takeAt(0)
             if item.widget():
                 item.widget().deleteLater()
 
-        # Display ALL booking items without truncating or hiding behind +X more.
+        events = self._all_events
+        N = len(events)
+        show_n = N if self._expanded else min(N, self.EVENTS_CAP)
+        visible = events[:show_n]
+
+        # Display booking items (capped unless expanded).
         # Fallback palette cycles per-event when a booking has no explicit colour.
         border_colors = ["#38BDF8", "#F59E0B", "#34D399", "#A855F7", "#F43F5E", "#06B6D4", "#EC4899"]
-        N = len(events)
-        # Denser layouts as more events share one cell: 3+ = compact, 5+ = ultra
-        # (single-line rows) so many bookings still fit without overflow.
-        is_compact = (N >= 3)
-        is_ultra = (N >= 5)
+        # Denser layouts as more events are shown at once: 3+ = compact, 5+ =
+        # ultra (single-line rows) so many bookings still fit without overflow.
+        is_compact = (show_n >= 3)
+        is_ultra = (show_n >= 5)
 
-        for idx, ev in enumerate(events):
+        for idx, ev in enumerate(visible):
             # Occasion/name is resolved from several possible keys; upper-cased for the tag.
             raw_occ = str(ev.get("occasion") or "").strip()
             raw_pkg = str(ev.get("package_name") or ev.get("menu") or "").strip()
@@ -259,6 +287,21 @@ class DayCell(QFrame):
                 f"margin: 0px;"
             )
             self.events_box.addWidget(item_lbl)
+
+        if N > self.EVENTS_CAP:
+            remaining = N - show_n
+            toggle_lbl = QLabel(f"▾ Show {remaining} more" if not self._expanded else "▴ Show less")
+            toggle_lbl.setCursor(Qt.PointingHandCursor)
+            toggle_lbl.setAlignment(Qt.AlignCenter)
+            toggle_lbl.setStyleSheet(
+                "font-size: 8px; font-weight: 700; color: #38BDF8; "
+                "padding: 2px 3px; margin-top: 1px;"
+            )
+            toggle_lbl.setToolTip("Click to show all events for this day" if not self._expanded else "Click to collapse")
+            # Child-widget mousePressEvent doesn't bubble to DayCell's own
+            # handler, so toggling never also re-fires the day-click signal.
+            toggle_lbl.mousePressEvent = lambda _e: self._toggle_expand()
+            self.events_box.addWidget(toggle_lbl)
 
     def set_data(self, total_pax, booking_count, events=None):
         """Populate the cell from pre-aggregated totals or a full event list.
@@ -325,7 +368,8 @@ class ScheduleCard(AnimatedCard):
     """
 
     def __init__(self, event_name, pax, time, location, source="manual", ref=None, status=None,
-                 theme_notes=None, balance=0.0, total_amount=0.0, amount_paid=0.0, color_theme=None, parent=None):
+                 theme_notes=None, balance=0.0, total_amount=0.0, amount_paid=0.0, color_theme=None,
+                 occasion=None, parent=None):
         """Build the schedule card.
 
         :param event_name: Event/occasion title.
@@ -340,6 +384,9 @@ class ScheduleCard(AnimatedCard):
         :param total_amount: Total contract amount; payment badge only shown when > 0.
         :param amount_paid: Amount already paid; distinguishes partial vs. unpaid.
         :param color_theme: Explicit left-border colour override.
+        :param occasion: Occasion/event type (e.g. "Christening", "Wedding Reception");
+            shown as its own line since ``event_name`` here is the customer/booking
+            name, not the occasion.
         :param parent: Optional Qt parent widget.
         """
         super().__init__(parent)
@@ -401,8 +448,18 @@ class ScheduleCard(AnimatedCard):
         loc_lbl = QLabel(f"📍 Venue: {location}")
         loc_lbl.setObjectName("subtitle")
         loc_lbl.setWordWrap(True)
+        pax_detail_lbl = QLabel(f"👥 Pax: {pax}")
+        pax_detail_lbl.setObjectName("subtitle")
         layout.addWidget(time_lbl)
         layout.addWidget(loc_lbl)
+        layout.addWidget(pax_detail_lbl)
+
+        occ_text = str(occasion or "").strip()
+        if occ_text:
+            occ_lbl = QLabel(f"🎉 Occasion: {occ_text}")
+            occ_lbl.setObjectName("subtitle")
+            occ_lbl.setWordWrap(True)
+            layout.addWidget(occ_lbl)
 
         if theme_notes and theme_notes != "Standard Setup":
             theme_lbl = QLabel(f"🎨 Theme/Notes: {theme_notes}")
@@ -1101,7 +1158,8 @@ class CalendarPage(QWidget):
                     balance=float(event.get("balance") or 0.0),
                     total_amount=float(event.get("total_amount") or 0.0),
                     amount_paid=float(event.get("amount_paid") or 0.0),
-                    color_theme=event.get("color_theme") or event.get("color")
+                    color_theme=event.get("color_theme") or event.get("color"),
+                    occasion=event.get("occasion")
                 )
                 self.cards_container.addWidget(card)
         else:
