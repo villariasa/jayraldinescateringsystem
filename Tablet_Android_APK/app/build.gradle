@@ -10,8 +10,8 @@ android {
         applicationId "com.jayraldines.cateringsystem"
         minSdk 24
         targetSdk 34
-        versionCode 65
-        versionName "2.7.5"
+        versionCode 66
+        versionName "2.7.7"
     }
 
     signingConfigs {
