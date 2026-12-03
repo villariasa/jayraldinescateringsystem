@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QFrame,
 from PySide6.QtCore import Qt, Signal, QSize, QTime
 
 from utils.icons import btn_icon_primary, btn_icon_secondary, btn_icon_muted, get_icon
+from utils.data_loader import run_async
 from components.booking_modal import BookingModal
 from components.dialogs import confirm, success, prompt_file_saved
 import utils.repository as repo
@@ -74,6 +75,8 @@ class DayCell(QFrame):
 
     # Emitted with the day-of-month number when the cell is clicked.
     clicked = Signal(int)
+    # Emitted with the day-of-month number when "Show N more" is clicked.
+    show_more_clicked = Signal(int)
 
     def __init__(self, day_num, is_current_month=True, is_today=False, parent=None):
         """Build the tile for ``day_num``.
@@ -93,10 +96,9 @@ class DayCell(QFrame):
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
 
         # Inline event rows are capped so a busy day doesn't blow out the grid
-        # row / clip its own text; a "Show N more" toggle reveals the rest in
-        # place (see _render_event_rows / _toggle_expand).
+        # row / clip its own text; clicking "Show N more" opens a modal with
+        # all events for the day (see _render_event_rows / _open_day_events_modal).
         self._all_events = []
-        self._expanded = False
         self.EVENTS_CAP = 2
         
         self.layout = QVBoxLayout(self)
@@ -196,22 +198,11 @@ class DayCell(QFrame):
             self.lbl_pax_tag.setStyleSheet("background-color: rgba(110,231,183,0.22); color: #6ee7b7; font-weight: 700; font-size: 9.5px; padding: 1px 4px; border-radius: 3px;")
 
         self._all_events = events
-        self._expanded = False
-        self._render_event_rows()
-
-    def _toggle_expand(self):
-        """Flip collapsed/expanded state and re-render the event rows."""
-        self._expanded = not self._expanded
         self._render_event_rows()
 
     def _render_event_rows(self):
-        """Render the (possibly capped) event rows plus a "Show N more /
-        Show less" toggle when the day has more events than ``EVENTS_CAP``.
-
-        A busy day used to render every event inline with no cap, which could
-        overflow/clip the cell when there were many bookings in one day.
-        Collapsed view now shows only the first ``EVENTS_CAP`` events; the
-        toggle reveals (and re-hides) the rest in place.
+        """Render up to ``EVENTS_CAP`` event rows plus a "Show N more" link
+        that opens the full-day events modal when the day has more events.
         """
         # Clear any existing event items (including a previous toggle label).
         while self.events_box.count():
@@ -221,16 +212,12 @@ class DayCell(QFrame):
 
         events = self._all_events
         N = len(events)
-        show_n = N if self._expanded else min(N, self.EVENTS_CAP)
+        show_n = min(N, self.EVENTS_CAP)
         visible = events[:show_n]
 
-        # Display booking items (capped unless expanded).
+        # Display booking items (capped at EVENTS_CAP).
         # Fallback palette cycles per-event when a booking has no explicit colour.
         border_colors = ["#38BDF8", "#F59E0B", "#34D399", "#A855F7", "#F43F5E", "#06B6D4", "#EC4899"]
-        # Denser layouts as more events are shown at once: 3+ = compact, 5+ =
-        # ultra (single-line rows) so many bookings still fit without overflow.
-        is_compact = (show_n >= 3)
-        is_ultra = (show_n >= 5)
 
         for idx, ev in enumerate(visible):
             # Occasion/name is resolved from several possible keys; upper-cased for the tag.
@@ -252,30 +239,13 @@ class DayCell(QFrame):
             b_col = _clean_css_color(raw_col)
             title_txt = f"{occ} {t_short}".strip()
 
-            if is_ultra:
-                html_text = (
-                    f"<div style='line-height:95%; margin:0; padding:0;'>"
-                    f"<span style='font-size:8px; font-weight:700; color:#F1F5F9;'>{title_txt}</span> · "
-                    f"<span style='font-size:7.5px; font-weight:700; color:#38BDF8;'>{pax}p</span>"
-                    f"</div>"
-                )
-                pad = "1px 2px"
-            elif is_compact:
-                html_text = (
-                    f"<div style='line-height:100%; margin:0; padding:0;'>"
-                    f"<span style='font-size:8.5px; font-weight:700; color:#F1F5F9;'>{title_txt}</span><br>"
-                    f"<span style='font-size:7.5px; font-weight:600; color:#94A3B8;'>{pax} PAX</span>"
-                    f"</div>"
-                )
-                pad = "1px 3px"
-            else:
-                html_text = (
-                    f"<div style='line-height:105%; margin:0; padding:0;'>"
-                    f"<span style='font-size:9.5px; font-weight:700; color:#F1F5F9;'>{title_txt}</span><br>"
-                    f"<span style='font-size:8.5px; font-weight:600; color:#94A3B8;'>{pax} PAX</span>"
-                    f"</div>"
-                )
-                pad = "1px 3px"
+            html_text = (
+                f"<div style='line-height:105%; margin:0; padding:0;'>"
+                f"<span style='font-size:9.5px; font-weight:700; color:#F1F5F9;'>{title_txt}</span><br>"
+                f"<span style='font-size:8.5px; font-weight:600; color:#94A3B8;'>{pax} PAX</span>"
+                f"</div>"
+            )
+            pad = "1px 3px"
 
             item_lbl = QLabel(html_text)
             item_lbl.setTextFormat(Qt.RichText)
@@ -290,18 +260,18 @@ class DayCell(QFrame):
 
         if N > self.EVENTS_CAP:
             remaining = N - show_n
-            toggle_lbl = QLabel(f"▾ Show {remaining} more" if not self._expanded else "▴ Show less")
-            toggle_lbl.setCursor(Qt.PointingHandCursor)
-            toggle_lbl.setAlignment(Qt.AlignCenter)
-            toggle_lbl.setStyleSheet(
+            more_lbl = QLabel(f"▾ Show {remaining} more")
+            more_lbl.setCursor(Qt.PointingHandCursor)
+            more_lbl.setAlignment(Qt.AlignCenter)
+            more_lbl.setStyleSheet(
                 "font-size: 8px; font-weight: 700; color: #38BDF8; "
                 "padding: 2px 3px; margin-top: 1px;"
             )
-            toggle_lbl.setToolTip("Click to show all events for this day" if not self._expanded else "Click to collapse")
+            more_lbl.setToolTip("Click to view all events for this day")
             # Child-widget mousePressEvent doesn't bubble to DayCell's own
-            # handler, so toggling never also re-fires the day-click signal.
-            toggle_lbl.mousePressEvent = lambda _e: self._toggle_expand()
-            self.events_box.addWidget(toggle_lbl)
+            # handler, so clicking "Show N more" opens the modal cleanly.
+            more_lbl.mousePressEvent = lambda _e: self.show_more_clicked.emit(self.day_num)
+            self.events_box.addWidget(more_lbl)
 
     def set_data(self, total_pax, booking_count, events=None):
         """Populate the cell from pre-aggregated totals or a full event list.
@@ -655,6 +625,100 @@ class ManageScheduleDialog(QDialog):
     def get_result(self):
         """Return the saved event list, or ``None`` if the dialog was cancelled."""
         return self._result
+
+
+def _make_schedule_card(event):
+    """Build a :class:`ScheduleCard` from a calendar event dict."""
+    return ScheduleCard(
+        event["name"], event["pax"], event["time"], event["loc"],
+        source=event.get("source", "manual"),
+        ref=event.get("ref"),
+        status=event.get("status"),
+        theme_notes=event.get("description_theme") or event.get("theme") or event.get("notes"),
+        balance=float(event.get("balance") or 0.0),
+        total_amount=float(event.get("total_amount") or 0.0),
+        amount_paid=float(event.get("amount_paid") or 0.0),
+        color_theme=event.get("color_theme") or event.get("color"),
+        occasion=event.get("occasion"),
+    )
+
+
+class DayEventsDialog(QDialog):
+    """Modal dialog showing all scheduled events for a single day."""
+
+    def __init__(self, parent=None, date_str="", events=None):
+        super().__init__(parent)
+        self.setWindowFlags(Qt.Dialog | Qt.FramelessWindowHint)
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.setFixedWidth(540)
+        self.setMaximumHeight(680)
+        self.setModal(True)
+        self._date_str = date_str
+        self._events = list(events or [])
+        self._build_ui()
+
+    def _build_ui(self):
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(16, 16, 16, 16)
+
+        container = QFrame()
+        container.setObjectName("card")
+        lay = QVBoxLayout(container)
+        lay.setContentsMargins(24, 24, 24, 24)
+        lay.setSpacing(14)
+
+        total_pax = sum(int(e.get("pax", 0) or 0) for e in self._events)
+
+        header = QHBoxLayout()
+        title_box = QVBoxLayout()
+        title_box.setSpacing(2)
+        title = QLabel(self._date_str)
+        title.setObjectName("h3")
+        sub = QLabel(f"{len(self._events)} Events · {total_pax} / 600 Pax")
+        sub.setStyleSheet("color: #94A3B8; font-size: 12px; font-weight: 600;")
+        title_box.addWidget(title)
+        title_box.addWidget(sub)
+        header.addLayout(title_box)
+        header.addStretch()
+
+        close_btn = QPushButton()
+        close_btn.setIcon(get_icon("close", color="#6B7280", size=QSize(14, 14)))
+        close_btn.setIconSize(QSize(14, 14))
+        close_btn.setFixedSize(28, 28)
+        close_btn.setStyleSheet("background: transparent; border: none;")
+        close_btn.setCursor(Qt.PointingHandCursor)
+        close_btn.clicked.connect(self.accept)
+        header.addWidget(close_btn, alignment=Qt.AlignTop)
+        lay.addLayout(header)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setMinimumHeight(260)
+        scroll.setMaximumHeight(460)
+
+        list_widget = QWidget()
+        list_lay = QVBoxLayout(list_widget)
+        list_lay.setContentsMargins(0, 0, 6, 0)
+        list_lay.setSpacing(10)
+
+        for ev in self._events:
+            list_lay.addWidget(_make_schedule_card(ev))
+        list_lay.addStretch()
+
+        scroll.setWidget(list_widget)
+        lay.addWidget(scroll)
+
+        btn_row = QHBoxLayout()
+        btn_row.addStretch()
+        btn_close = QPushButton("Close")
+        btn_close.setObjectName("secondaryBtn")
+        btn_close.setCursor(Qt.PointingHandCursor)
+        btn_close.clicked.connect(self.accept)
+        btn_row.addWidget(btn_close)
+        lay.addLayout(btn_row)
+
+        outer.addWidget(container)
 
 
 # --- MAIN PAGE ---
@@ -1061,6 +1125,7 @@ class CalendarPage(QWidget):
                     cell.set_events(events)
 
                 cell.clicked.connect(self.on_day_clicked)
+                cell.show_more_clicked.connect(self._open_day_events_modal)
                 self.grid.addWidget(cell, row, col)
                 self.cells.append(cell)
             self.grid.setRowStretch(row, 1)
@@ -1149,25 +1214,25 @@ class CalendarPage(QWidget):
             total_pax = sum(e["pax"] for e in events)
             self.lbl_capacity.setText(f"TOTAL CAPACITY<br><span style='font-size: 28px; font-weight: 800;'>{total_pax}</span> / 600 Pax")
             for event in events:
-                card = ScheduleCard(
-                    event["name"], event["pax"], event["time"], event["loc"],
-                    source=event.get("source", "manual"),
-                    ref=event.get("ref"),
-                    status=event.get("status"),
-                    theme_notes=event.get("description_theme") or event.get("theme") or event.get("notes"),
-                    balance=float(event.get("balance") or 0.0),
-                    total_amount=float(event.get("total_amount") or 0.0),
-                    amount_paid=float(event.get("amount_paid") or 0.0),
-                    color_theme=event.get("color_theme") or event.get("color"),
-                    occasion=event.get("occasion")
-                )
-                self.cards_container.addWidget(card)
+                self.cards_container.addWidget(_make_schedule_card(event))
         else:
             # --- THE FIX: Empty State ---
             self.lbl_capacity.setText("TOTAL CAPACITY<br><span style='font-size: 28px; font-weight: 800;'>0</span> / 600 Pax")
             empty_lbl = QLabel("No events scheduled for this day.")
             empty_lbl.setStyleSheet("color: #94A3B8; font-style: italic; font-size: 13px;")
             self.cards_container.addWidget(empty_lbl)
+
+    def _open_day_events_modal(self, day_num):
+        """Select ``day_num`` and open a modal listing all events for that day."""
+        self.on_day_clicked(day_num)
+        db_key = (self.current_year, self.current_month, day_num)
+        events = self._db_cache.get(db_key, [])
+        if not events:
+            return
+        month_name = calendar.month_name[self.current_month]
+        date_str = f"{month_name} {day_num}, {self.current_year}"
+        dlg = DayEventsDialog(self, date_str=date_str, events=events)
+        dlg.exec()
         from utils.auth import SessionManager
         can_manage = SessionManager.has_permission("bookings", "create") or SessionManager.has_permission("bookings", "edit")
         self._btn_manage.setVisible(can_manage)

@@ -25,7 +25,6 @@ from utils.auth import SessionManager
 # visibility through SessionManager.has_permission(..., "view").
 _NAV_ITEMS = [
     ("Dashboard", "dashboard", 0, "dashboard"),
-    ("Calendar",  "calendar",  1, "calendar"),
     ("Customers", "customers", 2, "customers"),
     ("Menu",      "menu",      3, "menu"),
     ("Cash Flow", "trending-up", 5, "cashflow"),
