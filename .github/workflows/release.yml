@@ -38,6 +38,8 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-34 build-tools;34.0.0"
 
       - name: Sync Latest PWA Assets into Android APK
         run: |
@@ -112,25 +114,7 @@ jobs:
           }
 
       - name: Build PyInstaller Application Bundle
-        run: |
-          python -c "from PIL import Image; Image.open('assets/icons/logo.png').resize((256,256)).save('app.ico', format='ICO')"
-
-          pyinstaller --noconfirm --onedir --windowed `
-            --name "JayraldinesCatering" `
-            --icon "app.ico" `
-            --add-data "assets;assets" `
-            --add-data "ui;ui" `
-            --add-data "styles;styles" `
-            --add-data "version.py;." `
-            --add-data "tools\ngrok.exe;tools" `
-            --hidden-import "psycopg2" `
-            --hidden-import "psycopg2.extensions" `
-            --hidden-import "psycopg2.extras" `
-            --hidden-import "reportlab" `
-            --hidden-import "openpyxl" `
-            --hidden-import "PIL" `
-            --hidden-import "PIL.Image" `
-            main.py
+        run: pyinstaller --noconfirm jayraldines.spec
 
       - name: Compile Inno Setup Installer (.EXE)
         run: |
