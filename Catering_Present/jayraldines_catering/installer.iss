@@ -61,7 +61,7 @@ var
   ResultCode: Integer;
   NgrokExe: string;
   EnvFile: string;
-  EnvContent: string;
+  EnvContent: AnsiString;
 begin
   if CurStep = ssPostInstall then
   begin
