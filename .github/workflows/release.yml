@@ -61,11 +61,11 @@ jobs:
             echo "$KEYSTORE_B64" | base64 --decode > "${{ runner.temp }}/release-keystore.jks"
             export ANDROID_KEYSTORE_PATH="${{ runner.temp }}/release-keystore.jks"
             ./gradlew assembleRelease --stacktrace
-            cp app/build/outputs/apk/release/*.apk dist_apk/Jayraldines_Catering_Tablet.apk
+            cp app/build/outputs/apk/release/*.apk dist_apk/jayraldines_catering.apk
           else
             echo "::warning::ANDROID_KEYSTORE_BASE64 secret is not set. Building debug-signed APK so it remains installable on Android devices."
             ./gradlew assembleDebug --stacktrace
-            cp app/build/outputs/apk/debug/*.apk dist_apk/Jayraldines_Catering_Tablet-debug.apk
+            cp app/build/outputs/apk/debug/*.apk dist_apk/jayraldines_catering.apk
           fi
 
       - name: Upload APK for Release
@@ -188,7 +188,7 @@ jobs:
             echo ""
             echo "### Downloads"
             echo "- **Windows Desktop Installer:** \`Jayraldines_Catering_Setup_${TAG}.exe\`"
-            echo "- **Android Tablet APK:** \`.apk\`"
+            echo "- **Android Tablet APK:** \`jayraldines_catering.apk\`"
             echo ""
             if [ -n "$PREV_TAG" ]; then
               echo "### Changes since ${PREV_TAG}"
