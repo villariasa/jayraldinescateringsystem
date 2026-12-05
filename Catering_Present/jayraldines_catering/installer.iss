@@ -1,11 +1,11 @@
 [Setup]
 AppName=Jayraldines Catering
-AppVersion=4.8.0
+AppVersion=4.8.2
 AppPublisher=Jayraldines Catering
 DefaultDirName={autopf}\JayraldinesCatering
 DefaultGroupName=Jayraldines Catering
 OutputDir=installer_output
-OutputBaseFilename=Jayraldines_Catering_Setup_v4.8.0
+OutputBaseFilename=Jayraldines_Catering_Setup_v4.8.2
 SetupIconFile=assets\logo.ico
 Compression=lzma
 SolidCompression=yes
