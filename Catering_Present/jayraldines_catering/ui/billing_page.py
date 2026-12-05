@@ -826,11 +826,11 @@ class BillingPage(QWidget):
         # deferred because the user is actively searching.
         self._search_query = ""
         self._reload_deferred = False
-        # Header KPI cards default to All Time (self._summary); this tracks
-        # an OPTIONAL separate period filter (Today/This Week/This Month/
-        # This Year) scoping just the 4 header cards, independent of the
-        # invoice list's own customer/paid-status/date-window filters above.
-        self._header_period = None
+        # Header KPI cards default to Today (As of Today); this tracks
+        # a period filter (Today/This Week/This Month/This Year) scoping
+        # just the 4 header cards, independent of the invoice list's own
+        # customer/paid-status/date-window filters above.
+        self._header_period = "Today (As of Today)"
         self._header_summary = None
         self._build_ui()
         app_events().payment_recorded.connect(self._mark_dirty_and_reload)
@@ -1212,7 +1212,6 @@ class BillingPage(QWidget):
         self._header_period_combo = QComboBox()
         self._header_period_combo.setFixedHeight(34)
         self._header_period_combo.setMinimumWidth(190)
-        self._header_period_combo.addItem("All Time (Default)", "All Time")
         self._header_period_combo.addItem("Today (As of Today)", "Today (As of Today)")
         self._header_period_combo.addItem("This Week", "This Week")
         self._header_period_combo.addItem("This Month", "This Month")
@@ -1378,14 +1377,13 @@ class BillingPage(QWidget):
         ledger_filter_lbl = QLabel("Show:")
         self._ledger_period_combo = QComboBox()
         for _label, _key in [
-            ("All Time", None),
             ("Today", "Today"),
             ("This Week", "This Week"),
             ("This Month", "This Month"),
             ("This Year", "This Year"),
         ]:
             self._ledger_period_combo.addItem(_label, _key)
-        self._ledger_period = None
+        self._ledger_period = "Today"
         self._ledger_period_combo.currentIndexChanged.connect(self._on_ledger_period_changed)
         ledger_filter_row.addWidget(ledger_filter_lbl)
         ledger_filter_row.addWidget(self._ledger_period_combo)
@@ -1579,7 +1577,7 @@ class BillingPage(QWidget):
         that period's date range, independent of the table's 'unpaid' list filter,
         so the header accurately shows total received and unpaid balance across
         all invoices in that period."""
-        self._header_period = self._header_period_combo.currentData() if hasattr(self, "_header_period_combo") else "All Time"
+        self._header_period = self._header_period_combo.currentData() if hasattr(self, "_header_period_combo") else "Today (As of Today)"
         date_start, date_end = self._current_header_period_range()
         run_async(self, repo.get_invoices_summary, self._on_header_summary_loaded, None,
                   date_start, date_end, self._filter_customer, None)

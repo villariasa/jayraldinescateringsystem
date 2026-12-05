@@ -949,8 +949,8 @@ class SurveySourceChart(QVBoxLayout):
 # ─────────────────────────────────────────────
 # MAIN REPORTS PAGE
 # ─────────────────────────────────────────────
-# Selectable period-filter chips, in display order. "All Time" is the default.
-_PERIOD_LABELS = ["All Time", "Today", "Week", "Month", "Year"]
+# Selectable period-filter chips, in display order. "Today" is the default.
+_PERIOD_LABELS = ["Today", "Week", "Month", "Year"]
 
 
 class ReportsPage(QWidget):
@@ -966,7 +966,7 @@ class ReportsPage(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("mainBackground")
-        self._period = "All Time"     # active period filter
+        self._period = "Today"        # active period filter
         self._dirty = False           # True when data changed and a reload is owed
 
         # ── DOM pagination state (per pipeline) ───────────────────────────────
@@ -1060,7 +1060,7 @@ class ReportsPage(QWidget):
                 btn = QPushButton(lbl)
             btn.setCheckable(True)
             btn.setFixedHeight(28)
-            btn.setChecked(lbl == "All Time")
+            btn.setChecked(lbl == "Today")
             btn.setCursor(Qt.PointingHandCursor)
             _period_style = (
                 "QToolButton, QPushButton{border-radius:14px;font-size:12px;font-weight:600;padding:0 14px;"
@@ -1078,7 +1078,7 @@ class ReportsPage(QWidget):
             btn.toggled.connect(lambda checked, b=btn, p=lbl: self._on_period(b, p, checked))
             self._period_row.addWidget(btn)
 
-        # Style initial "All Time" checked button with accent tint
+        # Style initial "Today" checked button with accent tint
         if self._period_btns:
             _ar, _ag, _ab, _ = QColor(AccentManager().current).getRgb()
             self._period_btns[0].setStyleSheet(
@@ -1634,7 +1634,7 @@ class ReportsPage(QWidget):
         """Return (start_date, end_date, human_label) for the active period selection."""
         import calendar
         today = date.today()
-        p = getattr(self, "_period", "All Time")
+        p = getattr(self, "_period", "Today")
 
         if p == "Today":
             d = getattr(self, "_period_today_date", today)
@@ -1703,7 +1703,7 @@ class ReportsPage(QWidget):
         separate always-visible combo — see Week/Month pill dropdowns."""
         if not hasattr(self, "_period_sub_widget"):
             return
-        p = getattr(self, "_period", "All Time")
+        p = getattr(self, "_period", "Today")
         self._period_sub_widget.setVisible(p in ("Week", "Month", "Year"))
 
     def _apply_period_filter(self):
@@ -2202,7 +2202,7 @@ class ReportsPage(QWidget):
                 self._report_render_step()  # nothing to render; release the loader slot
                 return  # Async data not ready yet
 
-        p = getattr(self, "_period", "All Time")
+        p = getattr(self, "_period", "Today")
         from datetime import datetime, date, timedelta
         today = date.today()
 
@@ -2623,7 +2623,7 @@ class ReportsPage(QWidget):
         breakdown.sort(key=lambda r: r["total"], reverse=True)
 
         if hasattr(self, "_exp_bd_title"):
-            lbl = label or getattr(self, "_exp_active_label", None) or getattr(self, "_period", "All Time") or "All Time"
+            lbl = label or getattr(self, "_exp_active_label", None) or getattr(self, "_period", "Today") or "Today"
             self._exp_bd_title.setText(f"Breakdown by Category ({lbl})")
 
         if not breakdown or not _CHARTS_AVAILABLE:
