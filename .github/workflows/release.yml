@@ -93,11 +93,6 @@ jobs:
           python-version: "3.12"
           cache: "pip"
 
-      - name: Install Inno Setup
-        run: |
-          choco install innosetup --no-progress
-          echo "C:\Program Files (x86)\Inno Setup 6" >> $env:GITHUB_PATH
-
       - name: Install Dependencies
         run: |
           python -m pip install --upgrade pip
@@ -120,10 +115,12 @@ jobs:
       - name: Build PyInstaller Application Bundle
         run: pyinstaller --noconfirm jayraldines.spec
 
-      - name: Compile Inno Setup Installer (.EXE)
+      - name: Package Custom Installer Wizard (.EXE)
         run: |
-          if (-not (Test-Path "installer_output")) { New-Item -ItemType Directory -Path "installer_output" | Out-Null }
-          ISCC.exe /O"installer_output" installer.iss
+          python package_installer.py
+          if (Test-Path "installer_output\Jayraldines_Catering_Setup_v*.exe") {
+            Remove-Item "installer_output\Jayraldines_Catering_Setup.exe" -Force -ErrorAction SilentlyContinue
+          }
 
       - name: Verify Installer Output
         run: |

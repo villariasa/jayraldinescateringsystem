@@ -82,6 +82,14 @@ def create_installer():
         print(f"  -> Bundling APK into distribution: {newest_apk.name}")
         shutil.copy2(newest_apk, target_apk)
 
+    # Ensure Ngrok binary is bundled if present (e.g., downloaded in CI)
+    ngrok_src = root / "tools" / "ngrok.exe"
+    if ngrok_src.exists():
+        ngrok_dst = dist_app / "tools" / "ngrok.exe"
+        ngrok_dst.parent.mkdir(parents=True, exist_ok=True)
+        print(f"  -> Bundling Ngrok binary into distribution...")
+        shutil.copy2(ngrok_src, ngrok_dst)
+
     zip_target = root / "app_package.zip"
     print(f"[1/3] Compressing application files into {zip_target.name}...")
     
@@ -99,6 +107,24 @@ def create_installer():
     if not pyinstaller.exists():
         pyinstaller = "pyinstaller"
         
+    optional_data_files = [
+        "jayraldines_catering_clean.sql",
+        "cebu_address_migration.sql",
+        "occasions_migration.sql",
+        "confirmed_only_views_migration.sql",
+        "analytics_functions_migration.sql",
+        "fix_customer_ledger_view.sql",
+        "device_monitoring_migration.sql",
+        "catering.db",
+    ]
+    data_args = [
+        "--add-data", f"app_package.zip;.",
+        "--add-data", f"assets;assets",
+    ]
+    for fname in optional_data_files:
+        if (root / fname).exists():
+            data_args.extend(["--add-data", f"{fname};."])
+
     cmd = [
         str(pyinstaller),
         "installer_wizard.py",
@@ -106,15 +132,7 @@ def create_installer():
         "--windowed",
         "--name", "Jayraldines_Catering_Setup",
         "--icon", "assets/logo.ico",
-        "--add-data", f"app_package.zip;.",
-        "--add-data", f"assets;assets",
-        "--add-data", "jayraldines_catering_clean.sql;.",
-        "--add-data", "cebu_address_migration.sql;.",
-        "--add-data", "occasions_migration.sql;.",
-        "--add-data", "confirmed_only_views_migration.sql;.",
-        "--add-data", "analytics_functions_migration.sql;.",
-        "--add-data", "fix_customer_ledger_view.sql;.",
-        "--add-data", "catering.db;.",
+        *data_args,
         "--uac-admin",
         "--distpath", str(output_dir),
 
