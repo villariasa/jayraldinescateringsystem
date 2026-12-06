@@ -231,3 +231,17 @@ Add a custom expense category on the server PC → trigger/await snapshot sync o
 - After editing any `Tablet_PWA/frontend/js/*`, propagate to the vendored copies under `Tablet_PWA/backend/dist/.../frontend/js/` and `Tablet_Android_APK/app/src/main/assets/js/`, or rebuild via `build_apk.sh` / the PWA installer.
 - Findings 1 and 2 both modify `db_sync_server.py` `perform_server_sync` and the booking INSERT — batch them to avoid conflicting edits.
 - `bk_base_total` is the connective tissue across Findings 1 and 2 — settle its single definition before touching either sync path.
+
+
+
+## Cross-cutting notes
+- After editing any `Tablet_PWA/frontend/js/*`, propagate to the vendored copies under `Tablet_PWA/backend/dist/.../frontend/js/` and `Tablet_Android_APK/app/src/main/assets/js/`, or rebuild via `build_apk.sh` / the PWA installer.
+- Findings 1 and 2 both modify `db_sync_server.py` `perform_server_sync` and the booking INSERT — batch them to avoid conflicting edits.
+- `bk_base_total` is the connective tissue across Findings 1 and 2 — settle its single definition before touching either sync path.
+
+
+
+## Cross-cutting notes
+- After editing any `Tablet_PWA/frontend/js/*`, propagate to the vendored copies under `Tablet_PWA/backend/dist/.../frontend/js/` and `Tablet_Android_APK/app/src/main/assets/js/`, or rebuild via `build_apk.sh` / the PWA installer.
+- Findings 1 and 2 both modify `db_sync_server.py` `perform_server_sync` and the booking INSERT — batch them to avoid conflicting edits.
+- `bk_base_total` is the connective tissue across Findings 1 and 2 — settle its single definition before touching either sync path.
