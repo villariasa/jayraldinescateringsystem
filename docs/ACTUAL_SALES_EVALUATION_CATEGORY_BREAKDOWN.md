@@ -46,3 +46,7 @@ def classify_booking_package(pkg_name: str, occasion: str, menu_type: str = "", 
 - **Total Contract Value:** `Gross Amount = Package Total + Addons - Discounts`
 - **Recognized Sales (Accrual):** Fully confirmed events within period regardless of final collection status.
 - **Cash Basis Sales:** `Collected Sales = Downpayments Collected + Balance Settlements Collected`.
+
+
+## Reporting Period Scopes
+- Period evaluations are scoped to `Today`, `Week`, `Month`, or `Year` slices to keep KPI totals aligned with operational reporting windows.
