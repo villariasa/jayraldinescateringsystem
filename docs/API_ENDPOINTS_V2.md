@@ -8,3 +8,7 @@
 - `POST /api/v2/bookings`: Create or update a banquet booking.
 - `POST /api/v2/sync/batch`: Atomic batch mutation ingestion for offline kiosks.
 - `GET /api/v2/inventory/low-stock`: List of ingredients requiring replenishment.
+
+
+## Sync Compatibility
+- Batch mutation endpoints return per-record conflict status so tablet kiosks can reconcile offline edits idempotently.
