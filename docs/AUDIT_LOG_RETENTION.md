@@ -8,3 +8,7 @@
 
 ## 2. Cryptographic Integrity
 Each audit log entry computes a SHA-256 hash chaining back to the previous entry's hash, forming an immutable audit ledger that exposes unauthorized database tampering.
+
+
+## Archive Verification
+- Validate SHA-256 checksums on exported SQL archive dumps before purging expired local audit rows.
