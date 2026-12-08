@@ -15,3 +15,7 @@ class BookingSyncPayload(BaseModel):
     menu_items: Optional[List[dict]] = []
 ```
 - Guarantees strict type safety and schema validation for all sync server HTTP inputs.
+
+
+## Error Handling
+- Validation failures return structured HTTP `422` payloads identifying the offending field and expected type.
