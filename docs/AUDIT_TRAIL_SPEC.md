@@ -7,3 +7,7 @@
 - Financial Updates (Invoice creation, Payment recording)
 - Booking Alterations & Cancellations
 - Customer Merges & Deletions
+
+
+## Actor Attribution
+- Every financial and booking mutation records the authenticated user ID, timestamp, and source device identifier.
