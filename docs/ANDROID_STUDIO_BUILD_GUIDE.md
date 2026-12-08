@@ -14,3 +14,7 @@
 ./gradlew assembleRelease
 ```
 Outputs standalone signed APK in `Tablet_Android_APK/app/build/outputs/apk/release/`.
+
+
+## Signing & Version Codes
+- Ensure `Tablet_Android_APK/app/build.gradle` `versionCode` is incremented (handled automatically by `bump_version.py` / `release.bat`) before publishing a release tag.
