@@ -9,3 +9,6 @@
 - [ ] Chinaware and flatware counted with 10% breakage buffer.
 - [ ] Chilled beverage dispensers and ice scoops loaded.
 - [ ] Emergency first aid kit and toolbox present in cab.
+
+
+- [ ] Confirm tablet kiosk has synced latest event sheet before leaving staging area.
