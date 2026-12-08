@@ -8,3 +8,7 @@
 - `Ctrl + D`: Navigate to Dashboard
 - `Ctrl + B`: Navigate to Bookings
 - `Ctrl + ,`: Open Settings
+
+
+## Keyboard & Focus Notes
+- Period filter controls on Reports & Analytics (`Today`, `Week`, `Month`, `Year`) and Billing (`Today`, `This Week`, `This Month`, `This Year`) support keyboard tab traversal and focus indicators.
