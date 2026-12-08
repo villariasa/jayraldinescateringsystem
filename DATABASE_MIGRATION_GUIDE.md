@@ -10,3 +10,7 @@ The v4.1.15 setup wizard automatically detects existing SQLite databases (`cater
 2. Validate table schemas and normalize types (booleans, timestamps).
 3. Bulk insert rows using conflict resolution (`ON CONFLICT DO NOTHING`).
 4. Synchronize PostgreSQL `SERIAL` sequences (`setval`).
+
+
+## Pre-Migration Verification
+- Confirm active schema version in `version.py` and verify row counts on `bookings`, `customers`, and `invoices` before switching the primary connection target.
