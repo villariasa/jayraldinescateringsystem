@@ -31,6 +31,23 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
+      # Every CI run is a brand-new VM with no ~/.android/debug.keystore, so
+      # without this, Gradle auto-generates a FRESH, randomly-keyed debug
+      # keystore on every single build — meaning every CI-built APK is signed
+      # with a different certificate. Android refuses to install an "update"
+      # whose signature doesn't match the already-installed app ("App not
+      # installed" / package conflict), so every new build had to be a full
+      # uninstall-then-reinstall on the tablet instead of an in-place update.
+      # Caching this one file keeps the signing identity stable across runs:
+      # first run creates it and the cache action saves it; every run after
+      # restores the same keystore, so new builds verify as updates to the
+      # previous one instead of a different, untrusted app.
+      - name: Restore/persist stable debug keystore (fixes "can't install update")
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-debug-keystore-v1
+
       - name: Sync Latest PWA Assets into Android APK
         run: |
           mkdir -p app/src/main/assets

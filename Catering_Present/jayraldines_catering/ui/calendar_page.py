@@ -901,7 +901,7 @@ class CalendarPage(QWidget):
         btn_close.setIcon(btn_icon_muted("close"))
         btn_close.setIconSize(QSize(16, 16))
         btn_close.setStyleSheet("background: transparent; border: none;")
-        btn_close.clicked.connect(lambda: self.side_panel.setVisible(False))
+        btn_close.clicked.connect(self._close_side_panel)
         btn_close.setCursor(Qt.PointingHandCursor)
         close_row.addWidget(btn_close, alignment=Qt.AlignTop)
         sph_layout.addLayout(close_row)
@@ -1047,6 +1047,7 @@ class CalendarPage(QWidget):
     # ==========================================
     def go_prev_month(self):
         """Step back one month (wrapping year at January) and reload."""
+        self._selected_day = None
         self.current_month -= 1
         if self.current_month < 1:
             self.current_month = 12
@@ -1055,6 +1056,7 @@ class CalendarPage(QWidget):
 
     def go_next_month(self):
         """Step forward one month (wrapping year at December) and reload."""
+        self._selected_day = None
         self.current_month += 1
         if self.current_month > 12:
             self.current_month = 1
@@ -1063,10 +1065,16 @@ class CalendarPage(QWidget):
 
     def go_today(self):
         """Jump the view back to the real-world current month and reload."""
+        self._selected_day = None
         today = datetime.now()
         self.current_year = today.year
         self.current_month = today.month
         self.reload()
+
+    def _close_side_panel(self):
+        """Hide the schedule side panel and clear the active day selection."""
+        self._selected_day = None
+        self.side_panel.setVisible(False)
 
     def render_calendar(self):
         """Rebuild the month grid from :attr:`_db_cache`.
@@ -1207,6 +1215,8 @@ class CalendarPage(QWidget):
             if item and item.widget():
                 item.widget().deleteLater()
 
+        self._selected_day = day_num
+
         # Load events for the clicked day from the month cache.
         db_key = (self.current_year, self.current_month, day_num)
         if db_key in self._db_cache:
@@ -1222,6 +1232,11 @@ class CalendarPage(QWidget):
             empty_lbl.setStyleSheet("color: #94A3B8; font-style: italic; font-size: 13px;")
             self.cards_container.addWidget(empty_lbl)
 
+        from utils.auth import SessionManager
+        can_manage = SessionManager.has_permission("bookings", "create") or SessionManager.has_permission("bookings", "edit")
+        self._btn_manage.setVisible(can_manage)
+        self.side_panel.setVisible(True)
+
     def _open_day_events_modal(self, day_num):
         """Select ``day_num`` and open a modal listing all events for that day."""
         self.on_day_clicked(day_num)
@@ -1233,10 +1248,6 @@ class CalendarPage(QWidget):
         date_str = f"{month_name} {day_num}, {self.current_year}"
         dlg = DayEventsDialog(self, date_str=date_str, events=events)
         dlg.exec()
-        from utils.auth import SessionManager
-        can_manage = SessionManager.has_permission("bookings", "create") or SessionManager.has_permission("bookings", "edit")
-        self._btn_manage.setVisible(can_manage)
-        self.side_panel.setVisible(True)
 
     def _download_template(self):
         """Prompt for a path and write a blank bookings import template (xlsx/csv)."""
