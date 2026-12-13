@@ -10,8 +10,9 @@ android {
         applicationId "com.jayraldines.cateringsystem"
         minSdk 24
         targetSdk 34
-        versionCode 68
-        versionName "2.7.9"
+        def ciRun = System.getenv("GITHUB_RUN_NUMBER")?.toInteger() ?: 0
+        versionCode 68 + ciRun
+        versionName "2.8.${68 + ciRun}"
     }
 
     signingConfigs {

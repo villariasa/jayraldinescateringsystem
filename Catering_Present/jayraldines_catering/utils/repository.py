@@ -2832,7 +2832,9 @@ def get_invoices_summary(date_start: str = None, date_end: str = None,
     row = db.fetchone(f"""
         SELECT
             COALESCE(SUM(
-                CASE WHEN COALESCE(b.bk_on_process, 0) = 1 THEN COALESCE(i.inv_amount_paid, 0) ELSE 0.0 END
+                CASE WHEN COALESCE(b.bk_on_process, 0) = 1
+                     THEN COALESCE(NULLIF(i.inv_amount_paid, 0), i.inv_total_amount, 0.0)
+                     ELSE 0.0 END
             ), 0.0) AS on_process,
             COALESCE(SUM(
                 CASE WHEN COALESCE(b.bk_on_process, 0) = 1 THEN 0.0

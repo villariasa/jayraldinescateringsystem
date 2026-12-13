@@ -1036,7 +1036,10 @@ class BillingPage(QWidget):
         flagged), total_pending (outstanding balance across non-Paid
         invoices), events_count (row count)."""
         source_for_rcv = full_rows if full_rows is not None else rows
-        on_process = sum(float(i.get("paid", 0.0) or 0.0) for i in source_for_rcv if i.get("on_process"))
+        on_process = sum(
+            (float(i.get("paid", 0.0) or 0.0) or float(i.get("amount", 0.0) or 0.0))
+            for i in source_for_rcv if i.get("on_process")
+        )
         total_rcv = sum(
             float(i.get("paid", 0.0) or 0.0) for i in source_for_rcv
             if not i.get("on_process") and i.get("status") == "Paid"
