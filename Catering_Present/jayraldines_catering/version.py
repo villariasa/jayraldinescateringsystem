@@ -2,6 +2,6 @@
 Centralized Version and Application Metadata for Jayraldine's Catering.
 """
 
-__version__ = "4.8.3"
+__version__ = "4.8.4"
 APP_NAME = "Jayraldine's Catering"
-BUILD_ID = "2026.12.05-v4.8.3"
+BUILD_ID = "2026.12.13-v4.8.4"
