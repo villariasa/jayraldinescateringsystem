@@ -60,8 +60,10 @@ class Sidebar(QFrame):
         programmatic clicks are ignored)."""
         super().__init__()
         self.setObjectName("sidebar")
-        self.setFixedWidth(EXPANDED_WIDTH)
-        self._collapsed = False   # current expand/collapse state
+        self.setAttribute(Qt.WA_Hover, True)
+        self.setFixedWidth(COLLAPSED_WIDTH)
+        self._collapsed = True    # default to minimized (icon-only) mode
+        self._menu_open = False   # prevents leaveEvent from collapsing while user menu is open
         self._ready = False       # guards nav clicks until the first event loop tick
 
         self.root_layout = QVBoxLayout(self)
@@ -76,10 +78,6 @@ class Sidebar(QFrame):
         self.logo_layout.setSpacing(8)
 
         self.logo_icon = QLabel(self.logo_frame)
-        self.logo_icon.setCursor(Qt.PointingHandCursor)
-        # When collapsed, clicking the logo re-expands the sidebar (it is the
-        # only visible affordance in that state).
-        self.logo_icon.mousePressEvent = lambda e: self.toggle_collapse() if self._collapsed else None
         logo_path = resource_path("assets", "logo.png")
         if os.path.exists(logo_path):
             px = QPixmap(logo_path).scaled(30, 30, Qt.KeepAspectRatio, Qt.SmoothTransformation)
@@ -102,15 +100,6 @@ class Sidebar(QFrame):
         self.logo_text.setTextFormat(Qt.RichText)
         self.logo_text.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         self.logo_layout.addWidget(self.logo_text)
-
-        self.collapse_btn = QPushButton(self.logo_frame)
-        self.collapse_btn.setObjectName("collapseBtn")
-        self.collapse_btn.setText("")
-        self.collapse_btn.setFixedSize(30, 30)
-        self.collapse_btn.setIconSize(QSize(18, 18))
-        self.collapse_btn.setCursor(Qt.PointingHandCursor)
-        self.collapse_btn.clicked.connect(self.toggle_collapse)
-        self.logo_layout.addWidget(self.collapse_btn)
 
         self.root_layout.addWidget(self.logo_frame)
 
@@ -204,6 +193,7 @@ class Sidebar(QFrame):
         self._anim2.setEasingCurve(QEasingCurve.OutCubic)
 
         self._apply_theme_styles()
+        self._apply_collapsed_state(True, animate=False)
         self.refresh_permissions()
         ThemeManager().theme_changed.connect(self._on_theme_changed)
         # Defer readiness to the next event-loop tick so any clicks emitted
@@ -234,36 +224,6 @@ class Sidebar(QFrame):
         self.email_lbl.setStyleSheet(
             "font-size: 11px; color: %s;" % ("#6B7280" if dark else "#7A879E")
         )
-        if dark:
-            self.collapse_btn.setStyleSheet("""
-                QPushButton#collapseBtn {
-                    background-color: rgba(255, 255, 255, 0.08);
-                    border: 1px solid rgba(255, 255, 255, 0.16);
-                    border-radius: 6px;
-                }
-                QPushButton#collapseBtn:hover {
-                    background-color: rgba(225, 29, 72, 0.35);
-                    border-color: #E11D48;
-                }
-            """)
-            # Highlight the collapse icon when collapsed to hint it re-expands.
-            btn_icon_col = "#38BDF8" if self._collapsed else "#F9FAFB"
-        else:
-            self.collapse_btn.setStyleSheet("""
-                QPushButton#collapseBtn {
-                    background-color: rgba(0, 0, 0, 0.05);
-                    border: 1px solid rgba(0, 0, 0, 0.12);
-                    border-radius: 6px;
-                }
-                QPushButton#collapseBtn:hover {
-                    background-color: rgba(225, 29, 72, 0.18);
-                    border-color: #E11D48;
-                }
-            """)
-            btn_icon_col = "#0284C7" if self._collapsed else "#334155"
-
-        self.collapse_btn.setIcon(get_icon("menu-collapse", color=btn_icon_col, size=QSize(18, 18)))
-        self.collapse_btn.setIconSize(QSize(18, 18))
 
         muted = "#6B7280" if dark else "#7A879E"
         self.logout_lbl.setPixmap(
@@ -294,29 +254,46 @@ class Sidebar(QFrame):
         self.handle_click(index)
         self.page_changed.emit(index)
 
+    def enterEvent(self, event):
+        """Expand the sidebar on mouse hover (Instagram-style side nav)."""
+        super().enterEvent(event)
+        self._set_collapsed(False)
+
+    def leaveEvent(self, event):
+        """Collapse back to icon-only mode when the mouse leaves the sidebar."""
+        super().leaveEvent(event)
+        if not self._menu_open:
+            self._set_collapsed(True)
+
     def toggle_collapse(self):
-        """Toggle between expanded and collapsed layouts, animating the width
-        and adjusting margins/alignment, hiding or showing the logo text, user
-        info and button labels, and converting labels to tooltips (and back)
-        when collapsed."""
-        self._collapsed = not self._collapsed
-        target = COLLAPSED_WIDTH if self._collapsed else EXPANDED_WIDTH
+        """Toggle between expanded and collapsed layouts."""
+        self._set_collapsed(not self._collapsed)
 
-        for anim in (self._anim, self._anim2):
-            anim.setStartValue(self.width())
-            anim.setEndValue(target)
-            anim.start()
+    def _set_collapsed(self, collapsed: bool):
+        if self._collapsed == collapsed:
+            return
+        self._apply_collapsed_state(collapsed, animate=True)
 
-        dark = ThemeManager().is_dark()
-        if self._collapsed:
+    def _apply_collapsed_state(self, collapsed: bool, animate: bool = True):
+        """Apply collapsed (icon-only) or expanded layout with optional width animation."""
+        self._collapsed = collapsed
+        target = COLLAPSED_WIDTH if collapsed else EXPANDED_WIDTH
+
+        if animate:
+            for anim in (self._anim, self._anim2):
+                anim.stop()
+                anim.setStartValue(self.width())
+                anim.setEndValue(target)
+                anim.start()
+        else:
+            self.setFixedWidth(target)
+
+        if collapsed:
             # Collapsed: center the icon, hide text/labels, use tooltips.
             self.logo_layout.setContentsMargins(0, 14, 0, 10)
             self.logo_layout.setAlignment(self.logo_icon, Qt.AlignCenter)
             self.logo_text.hide()
             self.logout_lbl.hide()
-            self.collapse_btn.setToolTip("Expand Sidebar")
-            btn_icon_col = "#38BDF8" if dark else "#0284C7"
-            self.collapse_btn.setIcon(get_icon("menu-collapse", color=btn_icon_col, size=QSize(18, 18)))
             self.user_layout.setContentsMargins(0, 12, 0, 12)
             self.user_layout.setAlignment(self.avatar, Qt.AlignCenter)
             for w in (self.user_info.itemAt(i).widget() for i in range(self.user_info.count())):
@@ -331,9 +308,6 @@ class Sidebar(QFrame):
             self.logo_layout.setAlignment(self.logo_icon, Qt.AlignLeft | Qt.AlignVCenter)
             self.logo_text.show()
             self.logout_lbl.show()
-            self.collapse_btn.setToolTip("Collapse Sidebar")
-            btn_icon_col = "#F9FAFB" if dark else "#334155"
-            self.collapse_btn.setIcon(get_icon("menu-collapse", color=btn_icon_col, size=QSize(18, 18)))
             self.user_layout.setContentsMargins(14, 12, 14, 12)
             self.user_layout.setAlignment(self.avatar, Qt.AlignLeft | Qt.AlignVCenter)
             for w in (self.user_info.itemAt(i).widget() for i in range(self.user_info.count())):
@@ -401,7 +375,13 @@ class Sidebar(QFrame):
 
         # Anchor at the top-right of the footer; Qt flips it upward if there's no room below.
         anchor = self.user_frame.mapToGlobal(QPoint(self.user_frame.width() - 6, 0))
-        chosen = menu.exec(anchor)
+        self._menu_open = True
+        try:
+            chosen = menu.exec(anchor)
+        finally:
+            self._menu_open = False
+        if not self.rect().contains(self.mapFromGlobal(QCursor.pos())):
+            self._set_collapsed(True)
         # Route the chosen action: open change-password dialog or request logout.
         if chosen == act_pass:
             self._open_change_password()

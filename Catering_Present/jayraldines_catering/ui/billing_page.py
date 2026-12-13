@@ -234,11 +234,15 @@ class RecordPaymentDialog(QDialog):
         preset_row = QHBoxLayout()
         preset_row.setSpacing(8)
 
-        self._btn_down = QPushButton(f"💰 Downpayment (₱ {down_target:,.2f})")
+        self._btn_down = QPushButton(f"  Downpayment (₱ {down_target:,.2f})")
+        self._btn_down.setIcon(get_icon("wallet", color="#F59E0B", size=QSize(14, 14)))
+        self._btn_down.setIconSize(QSize(14, 14))
         self._btn_down.setCursor(Qt.PointingHandCursor)
         self._btn_down.setFixedHeight(34)
 
-        self._btn_full = QPushButton(f"💳 Fully Paid (₱ {full_target:,.2f})")
+        self._btn_full = QPushButton(f"  Fully Paid (₱ {full_target:,.2f})")
+        self._btn_full.setIcon(get_icon("credit-card", color="#22C55E", size=QSize(14, 14)))
+        self._btn_full.setIconSize(QSize(14, 14))
         self._btn_full.setCursor(Qt.PointingHandCursor)
         self._btn_full.setFixedHeight(34)
 
@@ -508,13 +512,17 @@ class EditBillingDialog(QDialog):
         )
 
         down_val = round(self._total_val * 0.50, 2)
-        btn_down = QPushButton(f"💰 50% Down (₱ {down_val:,.2f})")
+        btn_down = QPushButton(f"  50% Down (₱ {down_val:,.2f})")
+        btn_down.setIcon(get_icon("wallet", color="#F59E0B", size=QSize(14, 14)))
+        btn_down.setIconSize(QSize(14, 14))
         btn_down.setCursor(Qt.PointingHandCursor)
         btn_down.setFixedHeight(36)
         btn_down.setMinimumWidth(220)
         btn_down.setStyleSheet(_quickfill_style)
 
-        btn_full = QPushButton(f"💳 Fully Paid (₱ {self._total_val:,.2f})")
+        btn_full = QPushButton(f"  Fully Paid (₱ {self._total_val:,.2f})")
+        btn_full.setIcon(get_icon("credit-card", color="#22C55E", size=QSize(14, 14)))
+        btn_full.setIconSize(QSize(14, 14))
         btn_full.setCursor(Qt.PointingHandCursor)
         btn_full.setFixedHeight(36)
         btn_full.setMinimumWidth(220)

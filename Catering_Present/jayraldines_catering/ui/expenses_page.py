@@ -110,20 +110,26 @@ class ManageCategoriesDialog(QDialog):
         self.btn_add.clicked.connect(self._on_add)
         btn_row.addWidget(self.btn_add)
 
-        self.btn_rename = QPushButton(" ✏️ Rename")
+        self.btn_rename = QPushButton("  Rename")
+        self.btn_rename.setIcon(get_icon("edit", color="#94A3B8", size=QSize(13, 13)))
+        self.btn_rename.setIconSize(QSize(13, 13))
         self.btn_rename.setCursor(Qt.PointingHandCursor)
         self.btn_rename.setStyleSheet("font-weight: 600; padding: 6px 12px; border-radius: 6px;")
         self.btn_rename.clicked.connect(self._on_rename)
         btn_row.addWidget(self.btn_rename)
 
-        self.btn_reassign = QPushButton(" 🔀 Reassign All")
+        self.btn_reassign = QPushButton("  Reassign All")
+        self.btn_reassign.setIcon(get_icon("refresh", color="#94A3B8", size=QSize(13, 13)))
+        self.btn_reassign.setIconSize(QSize(13, 13))
         self.btn_reassign.setCursor(Qt.PointingHandCursor)
         self.btn_reassign.setToolTip("Move all records from the selected category into another category")
         self.btn_reassign.setStyleSheet("font-weight: 600; padding: 6px 12px; border-radius: 6px;")
         self.btn_reassign.clicked.connect(self._on_reassign_all)
         btn_row.addWidget(self.btn_reassign)
 
-        self.btn_delete = QPushButton(" 🗑️ Delete")
+        self.btn_delete = QPushButton("  Delete")
+        self.btn_delete.setIcon(get_icon("trash", color="#EF4444", size=QSize(13, 13)))
+        self.btn_delete.setIconSize(QSize(13, 13))
         self.btn_delete.setCursor(Qt.PointingHandCursor)
         self.btn_delete.setStyleSheet("font-weight: 600; padding: 6px 12px; border-radius: 6px; color: #EF4444;")
         self.btn_delete.clicked.connect(self._on_delete)
@@ -380,7 +386,11 @@ class ExpensesPage(QWidget):
         search_row.setSpacing(12)
 
         self._search_input = QLineEdit()
-        self._search_input.setPlaceholderText("🔍 Search expenses (food packs, description, expense items, category, amount)...")
+        self._search_input.setPlaceholderText("Search expenses (food packs, description, expense items, category, amount)...")
+        self._search_input.addAction(
+            get_icon("search", color="#94A3B8", size=QSize(14, 14)),
+            QLineEdit.LeadingPosition,
+        )
         self._search_input.setFixedHeight(38)
         self._search_input.setStyleSheet(input_style)
         self._search_input.textChanged.connect(self._on_search_changed)
@@ -517,8 +527,10 @@ class ExpensesPage(QWidget):
         tc_head.addWidget(tc_title)
         tc_head.addStretch()
 
-        self.btn_batch_reassign = QPushButton("⚡ Reassign Filtered...")
+        self.btn_batch_reassign = QPushButton("  Reassign Filtered...")
         self.btn_batch_reassign.setObjectName("secondaryButton")
+        self.btn_batch_reassign.setIcon(get_icon("zap", color="#F59E0B", size=QSize(13, 13)))
+        self.btn_batch_reassign.setIconSize(QSize(13, 13))
         self.btn_batch_reassign.setCursor(Qt.PointingHandCursor)
         self.btn_batch_reassign.setToolTip("Batch change category for all currently filtered expense records")
         self.btn_batch_reassign.setStyleSheet("font-size: 12px; padding: 4px 12px; border-radius: 6px;")

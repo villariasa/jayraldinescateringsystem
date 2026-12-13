@@ -42,7 +42,8 @@ from PySide6.QtWidgets import (
     QFrame, QLineEdit, QFormLayout, QMessageBox, QScrollArea,
     QTableWidget, QTableWidgetItem, QHeaderView, QDoubleSpinBox,
     QSpinBox, QCheckBox, QFileDialog, QListWidget, QListWidgetItem,
-    QInputDialog, QColorDialog, QComboBox, QDateEdit, QDialog, QAbstractItemView
+    QInputDialog, QColorDialog, QComboBox, QDateEdit, QDialog, QAbstractItemView,
+    QTabWidget
 )
 from PySide6.QtCore import Qt, QSize, QDate, QTimer, QThread, Signal
 from PySide6.QtGui import QColor
@@ -572,107 +573,119 @@ class SettingsPage(QWidget):
                 self._loader.hide_overlay()
 
     def _build_ui(self):
-        """Assemble the scroll area and add every card in on-screen order.
-
-        Cards are stored as self._card_<slot> (or None when permission-gated off)
-        so refresh_permissions() can later remove/rebuild/reinsert them at the
-        right layout position. Also creates the shared loading overlay.
-        """
+        """Assemble the tabbed Settings screen and add every card into its
+        corresponding tab. Cards are stored as self._card_<slot> (or None when
+        permission-gated off) so refresh_permissions() can later
+        remove/rebuild/reinsert them at the right layout position."""
         root_lay = QVBoxLayout(self)
-        root_lay.setContentsMargins(0, 0, 0, 0)
-
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QFrame.NoFrame)
-
-        content = QWidget()
-        self._content_lay = lay = QVBoxLayout(content)
-        lay.setContentsMargins(32, 28, 32, 28)
-        lay.setSpacing(20)
+        root_lay.setContentsMargins(32, 24, 32, 20)
+        root_lay.setSpacing(14)
 
         title = QLabel("Settings")
         title.setObjectName("pageTitle")
-        lay.addWidget(title)
+        root_lay.addWidget(title)
 
         # Resolve the current user's capabilities once; drives which cards exist.
         can_edit = SessionManager.is_admin() or SessionManager.has_permission("settings", "edit")
         can_delete = SessionManager.is_admin() or SessionManager.has_permission("settings", "delete")
         is_admin = SessionManager.is_admin()
 
-        # Permission-gated cards are tracked as self._card_<slot> (None when
-        # not currently built) so refresh_permissions() can remove/rebuild/
-        # reinsert them at the correct position when a different user logs in.
+        # Pinned top banner container for view_only_banner
+        self._banner_lay = QVBoxLayout()
+        self._banner_lay.setContentsMargins(0, 0, 0, 0)
+        self._banner_lay.setSpacing(0)
         self._card_view_only_banner = self._build_view_only_banner() if not can_edit else None
         if self._card_view_only_banner is not None:
-            lay.addWidget(self._card_view_only_banner)
+            self._banner_lay.addWidget(self._card_view_only_banner)
+        root_lay.addLayout(self._banner_lay)
 
+        self._tabs = QTabWidget()
+        self._tabs.setObjectName("settingsTabs")
+        self._tab_layouts = {}
+
+        def _make_tab(tab_key: str, tab_label: str, icon_name: str):
+            scroll = QScrollArea()
+            scroll.setWidgetResizable(True)
+            scroll.setFrameShape(QFrame.NoFrame)
+            page = QWidget()
+            t_lay = QVBoxLayout(page)
+            t_lay.setContentsMargins(4, 16, 8, 20)
+            t_lay.setSpacing(18)
+            t_lay.addStretch()  # keep cards top-aligned; cards insert before stretch
+            scroll.setWidget(page)
+            self._tabs.addTab(scroll, get_icon(icon_name, color="#94A3B8", size=QSize(15, 15)), tab_label)
+            self._tab_layouts[tab_key] = t_lay
+            return t_lay
+
+        lay_account = _make_tab("account", "Account & Users", "user")
+        lay_business = _make_tab("business", "Business & Sales", "briefcase")
+        lay_booking = _make_tab("booking", "Booking & Menu", "bookings")
+        lay_comms = _make_tab("comms", "Email & Devices", "mail")
+        lay_system = _make_tab("system", "System & Backups", "database")
+
+        def _add_to_tab(tab_lay: QVBoxLayout, widget):
+            if widget is not None:
+                tab_lay.insertWidget(tab_lay.count() - 1, widget)
+
+        # Tab 1: Account & Users
         self._card_current_user = self._build_current_user_card()
-        lay.addWidget(self._card_current_user)
-
+        _add_to_tab(lay_account, self._card_current_user)
         self._card_user_mgmt = self._build_user_management_card() if is_admin else None
-        if self._card_user_mgmt is not None:
-            lay.addWidget(self._card_user_mgmt)
+        _add_to_tab(lay_account, self._card_user_mgmt)
+        _add_to_tab(lay_account, self._build_session_security_card())
 
-        self._card_server_db = self._build_server_database_card() if is_admin else None
-        if self._card_server_db is not None:
-            lay.addWidget(self._card_server_db)
-
-        lay.addWidget(self._build_session_security_card())
-
+        # Tab 2: Business & Sales
         self._card_business = self._build_business_card()
-        lay.addWidget(self._card_business)
-
+        _add_to_tab(lay_business, self._card_business)
         self._card_sales_targets = self._build_sales_targets_card()
-        lay.addWidget(self._card_sales_targets)
+        _add_to_tab(lay_business, self._card_sales_targets)
+        _add_to_tab(lay_business, self._build_theme_card())
 
-        self._card_import = self._build_import_card()
-        lay.addWidget(self._card_import)
-
-        self._card_occasions = self._build_occasions_card()
-        lay.addWidget(self._card_occasions)
-
-        self._card_menu_categories = self._build_menu_categories_card()
-        lay.addWidget(self._card_menu_categories)
-
+        # Tab 3: Booking & Menu
         self._card_policy = self._build_policy_card()
-        lay.addWidget(self._card_policy)
+        _add_to_tab(lay_booking, self._card_policy)
+        self._card_occasions = self._build_occasions_card()
+        _add_to_tab(lay_booking, self._card_occasions)
+        self._card_menu_categories = self._build_menu_categories_card()
+        _add_to_tab(lay_booking, self._card_menu_categories)
+        self._card_import = self._build_import_card()
+        _add_to_tab(lay_booking, self._card_import)
 
+        # Tab 4: Email & Devices
         self._card_smtp = self._build_smtp_card()
-        lay.addWidget(self._card_smtp)
+        _add_to_tab(lay_comms, self._card_smtp)
+        _add_to_tab(lay_comms, self._build_tablet_sync_card())
+        _add_to_tab(lay_comms, self._build_daily_report_card())
 
-        lay.addWidget(self._build_theme_card())
-
+        # Tab 5: System & Backups
+        self._card_server_db = self._build_server_database_card() if is_admin else None
+        _add_to_tab(lay_system, self._card_server_db)
         self._card_backup = self._build_backup_card()
-        lay.addWidget(self._card_backup)
-
-        lay.addWidget(self._build_tablet_sync_card())
-        lay.addWidget(self._build_audit_card())
-        lay.addWidget(self._build_daily_report_card())
-        lay.addWidget(self._build_diagnostics_card())
-
+        _add_to_tab(lay_system, self._card_backup)
+        _add_to_tab(lay_system, self._build_audit_card())
+        _add_to_tab(lay_system, self._build_diagnostics_card())
         self._card_purge = self._build_purge_data_card() if (can_edit and can_delete) else None
-        if self._card_purge is not None:
-            lay.addWidget(self._card_purge)
+        _add_to_tab(lay_system, self._card_purge)
 
-        lay.addStretch()  # push all cards to the top
-
-        scroll.setWidget(content)
-        root_lay.addWidget(scroll)
+        root_lay.addWidget(self._tabs, 1)
 
         # Overlay spinner reused across async loads (see _load_all_settings_async).
         from components.loading_overlay import LoadingOverlay
         self._loader = LoadingOverlay(self, "Loading system configuration...")
 
     # ── Permission-refresh support ──────────────────────────────────────────
-    # Slot order mirrors the on-screen card order built in _build_ui(). Slots
-    # not in _ALWAYS_PRESENT_SLOTS are permission-gated and tracked via a
-    # self._card_<slot> attribute (None when not currently built).
-    _SLOT_ORDER = [
-        "view_only_banner", "current_user", "user_mgmt", "server_db",
-        "session_security", "business", "sales_targets", "import",
-        "occasions", "menu_categories", "policy", "smtp", "theme", "backup", "tablet_sync",
-        "audit", "daily_report", "diagnostics", "purge",
-    ]
+    _TAB_SLOTS = {
+        "account": ["current_user", "user_mgmt", "session_security"],
+        "business": ["business", "sales_targets", "theme"],
+        "booking": ["policy", "occasions", "menu_categories", "import"],
+        "comms": ["smtp", "tablet_sync", "daily_report"],
+        "system": ["server_db", "backup", "audit", "diagnostics", "purge"],
+    }
+    _SLOT_TO_TAB = {
+        slot: tab_key
+        for tab_key, slots in _TAB_SLOTS.items()
+        for slot in slots
+    }
     _ALWAYS_PRESENT_SLOTS = {
         "session_security", "theme", "tablet_sync", "audit",
         "daily_report", "diagnostics",
@@ -704,19 +717,21 @@ class SettingsPage(QWidget):
         vb_lay.addWidget(vb_text, 1)
         return view_banner
 
-    def _insert_index_for_slot(self, slot: str) -> int:
-        """Layout index a slot's widget should occupy, based on which earlier
-        slots currently have an active (built) widget. Index 0 is the title,
-        which is never removed/rebuilt."""
-        idx = 1
-        for s in self._SLOT_ORDER:
+    def _insert_index_for_slot(self, slot: str) -> tuple:
+        """Return (target_layout, layout_index) for the given slot."""
+        if slot == "view_only_banner":
+            return self._banner_lay, 0
+        tab_key = self._SLOT_TO_TAB[slot]
+        t_lay = self._tab_layouts[tab_key]
+        idx = 0
+        for s in self._TAB_SLOTS[tab_key]:
             if s == slot:
                 break
             if s in self._ALWAYS_PRESENT_SLOTS:
                 idx += 1
             elif getattr(self, f"_card_{s}", None) is not None:
                 idx += 1
-        return idx
+        return t_lay, idx
 
     def refresh_permissions(self):
         """Re-evaluate the logged-in user's permissions and rebuild any
@@ -775,18 +790,17 @@ class SettingsPage(QWidget):
         for slot, (should_exist, builder) in builders.items():
             attr = f"_card_{slot}"
             old = getattr(self, attr, None)
-            # Compute the target index BEFORE removing the old widget, while the
-            # layout still reflects the prior set of active cards.
-            idx = self._insert_index_for_slot(slot)
+            # Compute the target layout & index BEFORE removing the old widget.
+            target_lay, idx = self._insert_index_for_slot(slot)
             if old is not None:
                 # Fully detach and schedule destruction of the previous card.
-                self._content_lay.removeWidget(old)
+                target_lay.removeWidget(old)
                 old.setParent(None)
                 old.deleteLater()
                 setattr(self, attr, None)
             if should_exist:
                 new_widget = builder()
-                self._content_lay.insertWidget(idx, new_widget)
+                target_lay.insertWidget(idx, new_widget)
                 setattr(self, attr, new_widget)
 
         # Rebuilt cards (business/policy/smtp/occasions/sales targets) start

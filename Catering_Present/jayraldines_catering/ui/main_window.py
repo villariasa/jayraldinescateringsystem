@@ -969,7 +969,8 @@ class MainWindow(QMainWindow):
                 x = self.width() - self._floating_ai.width() - 24
                 y = self.height() - self._floating_ai.height() - 24
                 self._floating_ai.move(max(0, x), max(0, y))
-                self._floating_ai.raise_()
+                if not self._floating_ai.property("keep_behind"):
+                    self._floating_ai.raise_()
 
     @property
     def dashboard_page(self):

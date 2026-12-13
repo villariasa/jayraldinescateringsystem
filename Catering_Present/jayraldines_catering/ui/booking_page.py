@@ -32,9 +32,9 @@ from PySide6.QtWidgets import (
     QLabel, QPushButton, QTableWidget, QTableWidgetItem, QHeaderView,
     QDialog, QFileDialog, QMessageBox, QInputDialog, QScrollArea,
     QCheckBox, QComboBox, QLineEdit, QDateEdit, QTimeEdit, QSpinBox, QDoubleSpinBox,
-    QTabWidget
+    QTabWidget, QStackedWidget
 )
-from PySide6.QtCore import Qt, QSize, QDate, QTime, QTimer
+from PySide6.QtCore import Qt, QSize, QDate, QTime, QTimer, Signal
 from PySide6.QtGui import QColor
 import os
 import csv
@@ -629,23 +629,31 @@ class MultiMenuSelectionDialog(QDialog):
 
 
 class AddMultipleBookingsDialog(QDialog):
-    """Spreadsheet-style modal for entering several bookings in one pass.
+    """Spreadsheet-style modal/page for entering several bookings in one pass.
 
     Each table row captures one order (customer, contact, occasion, menu/package,
     date/time, pax, theme, total, down payment). On save, unknown customers are
     auto-created and each row becomes a PENDING booking. self._added_count holds
     how many were saved so the caller can report the result.
     """
-    def __init__(self, parent=None):
+    saved = Signal(int)
+    cancelled = Signal()
+
+    def __init__(self, parent=None, embedded: bool = False):
         """Preload customers, packages, menu items, and occasions, then build UI."""
         super().__init__(parent)
+        self._embedded = bool(embedded)
         self.setWindowTitle("Add Multiple Orders & Bookings")
-        self.setWindowFlags(Qt.Dialog | Qt.FramelessWindowHint)
-        self.setAttribute(Qt.WA_TranslucentBackground)
-        self.resize(1420, 720)
-        self.setMinimumSize(1020, 580)
-        self.setModal(True)
+        if self._embedded:
+            self.setWindowFlags(Qt.Widget)
+        else:
+            self.setWindowFlags(Qt.Dialog | Qt.FramelessWindowHint)
+            self.setAttribute(Qt.WA_TranslucentBackground)
+            self.resize(1420, 720)
+            self.setMinimumSize(1020, 580)
+            self.setModal(True)
         self._added_count = 0
+        self._saving = False
         self._customers = repo.get_all_customers() or []
         self._packages = repo.get_all_packages() or []
         self._menu_items = repo.get_available_menu_items() or []
@@ -656,13 +664,26 @@ class AddMultipleBookingsDialog(QDialog):
     def showEvent(self, event):
         """Play the open animation (and auto-center) the first time shown."""
         super().showEvent(event)
-        animate_dialog_open(self, duration=240, auto_center=True)
+        if not getattr(self, "_embedded", False):
+            animate_dialog_open(self, duration=240, auto_center=True)
+
+    def reject(self):
+        if getattr(self, "_embedded", False):
+            self.cancelled.emit()
+        else:
+            super().reject()
+
+    def accept(self):
+        if getattr(self, "_embedded", False):
+            self.saved.emit(self._added_count)
+        else:
+            super().accept()
 
     def _build_ui(self):
         """Build the header, the 11-column entry table (seeded with 5 rows),
         row-management buttons, running KPI totals, and the save/cancel bar."""
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(16, 16, 16, 16)
+        outer.setContentsMargins(0 if self._embedded else 16, 0 if self._embedded else 16, 0 if self._embedded else 16, 0 if self._embedded else 16)
         container = QFrame()
         container.setObjectName("card")
         lay = QVBoxLayout(container)
@@ -674,14 +695,23 @@ class AddMultipleBookingsDialog(QDialog):
         title.setObjectName("h3")
         header.addWidget(title)
         header.addStretch()
-        close_btn = QPushButton()
-        close_btn.setIcon(get_icon("close", color="#6B7280", size=QSize(14, 14)))
-        close_btn.setIconSize(QSize(14, 14))
-        close_btn.setFixedSize(28, 28)
-        close_btn.setStyleSheet("background: transparent; border: none;")
-        close_btn.setCursor(Qt.PointingHandCursor)
-        close_btn.clicked.connect(self.reject)
-        header.addWidget(close_btn)
+        if self._embedded:
+            back_btn = QPushButton("  Back to Orders & Bookings")
+            back_btn.setObjectName("secondaryButton")
+            back_btn.setIcon(btn_icon_secondary("chevron-left"))
+            back_btn.setIconSize(QSize(14, 14))
+            back_btn.setCursor(Qt.PointingHandCursor)
+            back_btn.clicked.connect(self.reject)
+            header.addWidget(back_btn)
+        else:
+            close_btn = QPushButton()
+            close_btn.setIcon(get_icon("close", color="#6B7280", size=QSize(14, 14)))
+            close_btn.setIconSize(QSize(14, 14))
+            close_btn.setFixedSize(28, 28)
+            close_btn.setStyleSheet("background: transparent; border: none;")
+            close_btn.setCursor(Qt.PointingHandCursor)
+            close_btn.clicked.connect(self.reject)
+            header.addWidget(close_btn)
         lay.addLayout(header)
 
         sub = QLabel("Easily select registered customers, choose packages or multiple custom dishes, and set event dates & down payments:")
@@ -759,10 +789,13 @@ class AddMultipleBookingsDialog(QDialog):
         save.setIconSize(QSize(15, 15))
         save.setCursor(Qt.PointingHandCursor)
         save.clicked.connect(self._save_all)
+        self._cancel_btn = cancel
+        self._save_btn = save
         btn_row.addWidget(cancel)
         btn_row.addWidget(save)
         lay.addLayout(btn_row)
 
+        self._overlay = LoadingOverlay(container, "Saving bookings, please wait...")
         outer.addWidget(container)
         self._update_grand_totals()
 
@@ -864,8 +897,10 @@ class AddMultipleBookingsDialog(QDialog):
                 "type": "custom", "items": [i_name], "rate": i_price, "name": i_name
             })
 
-        btn_dishes = QPushButton("🍽️ Dishes")
+        btn_dishes = QPushButton("  Dishes")
         btn_dishes.setObjectName("secondaryButton")
+        btn_dishes.setIcon(get_icon("utensils", color="#94A3B8", size=QSize(13, 13)))
+        btn_dishes.setIconSize(QSize(13, 13))
         btn_dishes.setFixedHeight(34)
         btn_dishes.setToolTip("Open multi-dish selector to pick custom menu dishes")
 
@@ -1043,6 +1078,9 @@ class AddMultipleBookingsDialog(QDialog):
         records self._added_count and accepts the dialog. If no valid rows are
         found it shows an inline error and returns without closing.
         """
+        if getattr(self, "_saving", False):
+            return
+
         rows_to_save = []
         for r in range(self.table.rowCount()):
             cust_w = self.table.cellWidget(r, 0)
@@ -1133,32 +1171,67 @@ class AddMultipleBookingsDialog(QDialog):
             self._err.show()
             return
 
+        self._saving = True
+        self._err.hide()
+        if hasattr(self, "_save_btn") and self._save_btn:
+            self._save_btn.setEnabled(False)
+            self._save_btn.setText("  Saving bookings...")
+        if hasattr(self, "_cancel_btn") and self._cancel_btn:
+            self._cancel_btn.setEnabled(False)
+        if hasattr(self, "_overlay") and self._overlay:
+            self._overlay.show_overlay(f"Saving {len(rows_to_save)} booking(s), please wait...")
+
+        from PySide6.QtWidgets import QApplication
+        QApplication.processEvents()
+
         saved = 0
-        for b_data in rows_to_save:
-            # Resolve or create the customer record before creating the booking:
-            # prefer the id captured from the combo, else look up by name, else
-            # register a new Active customer on the fly.
-            cid = b_data.get("customer_id")
-            if not cid:
-                cust = repo.get_customer_by_name(b_data["name"])
-                if not cust:
-                    cid = repo.add_customer({
-                        "name": b_data["name"],
-                        "contact": b_data.get("contact", ""),
-                        "email": "",
-                        "address": b_data.get("venue", "Cebu"),
-                        "status": "Active"
-                    })
-                else:
-                    cid = cust["id"]
+        try:
+            for idx_row, b_data in enumerate(rows_to_save, start=1):
+                if hasattr(self, "_overlay") and self._overlay:
+                    self._overlay.set_text(f"Saving booking {idx_row} of {len(rows_to_save)}...")
+                    self._overlay.spin_step()
+                if hasattr(self, "_save_btn") and self._save_btn:
+                    self._save_btn.setText(f"  Saving ({idx_row}/{len(rows_to_save)})...")
+                QApplication.processEvents()
 
-            b_data["customer_id"] = cid
-            if "address" not in b_data:
-                b_data["address"] = b_data.get("venue", "Cebu")
-            ref = repo.create_booking(b_data)
-            if ref:
-                saved += 1
+                # Resolve or create the customer record before creating the booking:
+                # prefer the id captured from the combo, else look up by name, else
+                # register a new Active customer on the fly.
+                cid = b_data.get("customer_id")
+                if not cid:
+                    cust = repo.get_customer_by_name(b_data["name"])
+                    if not cust:
+                        cid = repo.add_customer({
+                            "name": b_data["name"],
+                            "contact": b_data.get("contact", ""),
+                            "email": "",
+                            "address": b_data.get("venue", "Cebu"),
+                            "status": "Active"
+                        })
+                    else:
+                        cid = cust["id"]
 
+                b_data["customer_id"] = cid
+                if "address" not in b_data:
+                    b_data["address"] = b_data.get("venue", "Cebu")
+                ref = repo.create_booking(b_data)
+                if ref:
+                    saved += 1
+        except Exception as exc:
+            self._saving = False
+            if hasattr(self, "_overlay") and self._overlay:
+                self._overlay.hide_overlay()
+            if hasattr(self, "_save_btn") and self._save_btn:
+                self._save_btn.setEnabled(True)
+                self._save_btn.setText("  Save All Orders")
+            if hasattr(self, "_cancel_btn") and self._cancel_btn:
+                self._cancel_btn.setEnabled(True)
+            self._err.setText(f"Error saving bookings: {exc}")
+            self._err.show()
+            return
+
+        if hasattr(self, "_overlay") and self._overlay:
+            self._overlay.hide_overlay()
         self._added_count = saved
         self.accept()
 
@@ -1498,9 +1571,9 @@ class BookingPage(QWidget):
             "all": int(counts.get("all", 0) or 0),
         }
         if hasattr(self, "_tabs"):
-            self._tabs.setTabText(0, f"⏳ Pending Bookings ({self._counts['pending']})")
-            self._tabs.setTabText(1, f"✅ Confirmed Bookings ({self._counts['confirmed']})")
-            self._tabs.setTabText(2, f"📋 All Bookings ({self._counts['all']})")
+            self._tabs.setTabText(0, f"Pending Bookings ({self._counts['pending']})")
+            self._tabs.setTabText(1, f"Confirmed Bookings ({self._counts['confirmed']})")
+            self._tabs.setTabText(2, f"All Bookings ({self._counts['all']})")
 
     def _rebuild_bookings(self):
         """Recompute self._bookings as the de-duplicated union of all tabs' rows.
@@ -1552,7 +1625,17 @@ class BookingPage(QWidget):
     def _build_ui(self):
         """Assemble the whole page: header actions, search bar, server-side
         filter bar, the 3 booking tabs, and the loading overlay."""
-        layout = QVBoxLayout(self)
+        root_stack_lay = QVBoxLayout(self)
+        root_stack_lay.setContentsMargins(0, 0, 0, 0)
+        root_stack_lay.setSpacing(0)
+
+        self._page_stack = QStackedWidget()
+        root_stack_lay.addWidget(self._page_stack)
+
+        self._list_page = QWidget()
+        self._page_stack.addWidget(self._list_page)
+
+        layout = QVBoxLayout(self._list_page)
         layout.setContentsMargins(32, 28, 32, 28)
         layout.setSpacing(20)
 
@@ -1712,19 +1795,19 @@ class BookingPage(QWidget):
 
         # Tab 1: Pending Bookings
         p_page, self._pending_cards_layout, self._pending_tb = self._create_booking_tab("PENDING")
-        self._tabs.addTab(p_page, "⏳ Pending Bookings (0)")
+        self._tabs.addTab(p_page, get_icon("clock", color="#F59E0B", size=QSize(14, 14)), "Pending Bookings (0)")
 
         # Tab 2: Confirmed Bookings
         c_page, self._confirmed_cards_layout, self._confirmed_tb = self._create_booking_tab("CONFIRMED")
-        self._tabs.addTab(c_page, "✅ Confirmed Bookings (0)")
+        self._tabs.addTab(c_page, get_icon("check", color="#22C55E", size=QSize(14, 14)), "Confirmed Bookings (0)")
 
         # Tab 3: All Bookings
         a_page, self._all_cards_layout, self._all_tb = self._create_booking_tab("ALL")
-        self._tabs.addTab(a_page, "📋 All Bookings (0)")
+        self._tabs.addTab(a_page, get_icon("bookings", color="#94A3B8", size=QSize(14, 14)), "All Bookings (0)")
 
         self._tabs.currentChanged.connect(self._on_tab_changed)
         layout.addWidget(self._tabs, 1)
-        self._loader = LoadingOverlay(self, "Loading bookings & reservations...")
+        self._loader = LoadingOverlay(self._list_page, "Loading bookings & reservations...")
         self._populate_table()
 
     def _create_booking_tab(self, tab_type: str):
@@ -1773,8 +1856,10 @@ class BookingPage(QWidget):
             btn_batch_approve.clicked.connect(self._batch_approve_bookings)
             tb_lay.addWidget(btn_batch_approve)
 
-            btn_batch_cancel = QPushButton("  ✕ Batch Cancel")
+            btn_batch_cancel = QPushButton("  Batch Cancel")
             btn_batch_cancel.setObjectName("secondaryButton")
+            btn_batch_cancel.setIcon(get_icon("x-circle", color="#EF4444", size=QSize(13, 13)))
+            btn_batch_cancel.setIconSize(QSize(13, 13))
             btn_batch_cancel.setCursor(Qt.PointingHandCursor)
             btn_batch_cancel.setEnabled(False)
             btn_batch_cancel.setStyleSheet("QPushButton { color: #EF4444; font-weight: 700; }")
@@ -2203,9 +2288,9 @@ class BookingPage(QWidget):
             }
 
             if hasattr(self, "_tabs"):
-                self._tabs.setTabText(0, f"⏳ Pending Bookings ({self._counts.get('pending', 0)})")
-                self._tabs.setTabText(1, f"✅ Confirmed Bookings ({self._counts.get('confirmed', 0)})")
-                self._tabs.setTabText(2, f"📋 All Bookings ({self._counts.get('all', 0)})")
+                self._tabs.setTabText(0, f"Pending Bookings ({self._counts.get('pending', 0)})")
+                self._tabs.setTabText(1, f"Confirmed Bookings ({self._counts.get('confirmed', 0)})")
+                self._tabs.setTabText(2, f"All Bookings ({self._counts.get('all', 0)})")
 
             # Reset populated state tracking and populate the active tab
             self._populated_tabs = set()
@@ -2977,13 +3062,39 @@ class BookingPage(QWidget):
             app_events().booking_updated.emit()
             app_events().data_changed.emit()
 
+    def _show_subpage(self, widget: QWidget):
+        """Navigate to an inline form page inside BookingPage."""
+        wrapper = QWidget()
+        w_lay = QVBoxLayout(wrapper)
+        w_lay.setContentsMargins(24, 20, 24, 20)
+        w_lay.addWidget(widget)
+        self._page_stack.addWidget(wrapper)
+        self._page_stack.setCurrentWidget(wrapper)
+        win = self.window()
+        if win is not None and hasattr(win, "_floating_ai") and win._floating_ai:
+            win._floating_ai.setProperty("keep_behind", True)
+            win._floating_ai.lower()
+        return wrapper
+
+    def _return_to_list_page(self, wrapper: QWidget = None):
+        """Return to the main Orders & Bookings list and clean up the subpage."""
+        self._page_stack.setCurrentWidget(self._list_page)
+        if wrapper is not None:
+            self._page_stack.removeWidget(wrapper)
+            wrapper.deleteLater()
+        win = self.window()
+        if win is not None and hasattr(win, "_floating_ai") and win._floating_ai:
+            win._floating_ai.setProperty("keep_behind", False)
+            if win._floating_ai.isVisible():
+                win._floating_ai.raise_()
+
     def _edit_booking(self, ref):
-        """Open the booking modal to edit an existing order.
+        """Open the inline booking form to edit an existing order.
 
         Args:
             ref: Booking reference id. Requires edit permission. Loads full
                 detail from the DB (falls back to the loaded row) and wires the
-                modal's save signal to _update_booking.
+                form's save signal to _update_booking.
         """
         from utils.auth import SessionManager
         if not SessionManager.has_permission("bookings", "edit"):
@@ -2996,9 +3107,15 @@ class BookingPage(QWidget):
         detail = repo.get_booking_detail(db_id) if db_id else None
         if not detail:
             detail = b
-        modal = BookingModal(self, booking_data=detail)
-        modal.booking_saved.connect(lambda data, orig=b: self._update_booking(orig, data))
-        modal.exec()
+        modal = BookingModal(self, booking_data=detail, embedded=True)
+        wrapper = self._show_subpage(modal)
+
+        def _on_saved(data, orig=b, w=wrapper):
+            self._update_booking(orig, data)
+            self._return_to_list_page(w)
+
+        modal.booking_saved.connect(_on_saved)
+        modal.cancelled.connect(lambda w=wrapper: self._return_to_list_page(w))
 
     def _update_booking(self, orig, data):
         """Persist edits from the booking modal for an existing order.
@@ -3029,14 +3146,20 @@ class BookingPage(QWidget):
         app_events().booking_updated.emit()
 
     def _open_modal(self):
-        """Open the booking modal to create a new order (requires create perm)."""
+        """Open the inline booking form to create a new order (requires create perm)."""
         from utils.auth import SessionManager
         if not SessionManager.has_permission("bookings", "create"):
             QMessageBox.warning(self, "Access Denied", "Your account does not have permission to create bookings.")
             return
-        modal = BookingModal(self)
-        modal.booking_saved.connect(self._add_booking)
-        modal.exec()
+        modal = BookingModal(self, embedded=True)
+        wrapper = self._show_subpage(modal)
+
+        def _on_saved(data, w=wrapper):
+            self._add_booking(data)
+            self._return_to_list_page(w)
+
+        modal.booking_saved.connect(_on_saved)
+        modal.cancelled.connect(lambda w=wrapper: self._return_to_list_page(w))
 
     def _add_booking(self, data):
         """Create a new booking from the modal's data and update the UI.
@@ -3640,17 +3763,23 @@ class BookingPage(QWidget):
         success(self, message=f"Batch cancelled {cancelled_cnt} booking(s).")
 
     def _open_multi_add_dialog(self):
-        """Open the bulk multi-booking entry dialog; reload if any were saved."""
+        """Open the inline bulk multi-booking entry page; reload if any were saved."""
         from utils.auth import SessionManager
         if not SessionManager.has_permission("bookings", "create"):
             QMessageBox.warning(self, "Access Denied", "Your account does not have permission to create bookings.")
             return
-        dlg = AddMultipleBookingsDialog(self)
-        if dlg.exec():
+        dlg = AddMultipleBookingsDialog(self, embedded=True)
+        wrapper = self._show_subpage(dlg)
+
+        def _on_saved(added_cnt, w=wrapper):
+            self._return_to_list_page(w)
             self.reload()
             app_events().booking_saved.emit()
             app_events().data_changed.emit()
-            success(self, message=f"Added {dlg._added_count} booking(s) successfully.")
+            success(self, message=f"Added {added_cnt} booking(s) successfully.")
+
+        dlg.saved.connect(_on_saved)
+        dlg.cancelled.connect(lambda w=wrapper: self._return_to_list_page(w))
 
     def _export_csv(self):
         """Export the visible (or all loaded) bookings to an Excel or CSV file.

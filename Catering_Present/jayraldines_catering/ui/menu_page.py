@@ -2581,7 +2581,11 @@ class MenuPage(QWidget):
         # In-page search and category filter controls for Menu Items
         self._item_search_input = QLineEdit()
         self._item_search_input.setObjectName("searchBox")
-        self._item_search_input.setPlaceholderText("🔍 Search dish by name...")
+        self._item_search_input.setPlaceholderText("Search dish by name...")
+        self._item_search_input.addAction(
+            get_icon("search", color="#94A3B8", size=QSize(14, 14)),
+            QLineEdit.LeadingPosition,
+        )
         self._item_search_input.setClearButtonEnabled(True)
         self._item_search_input.setFixedHeight(38)
         self._item_search_input.setMinimumWidth(220)
@@ -2707,7 +2711,11 @@ class MenuPage(QWidget):
         # In-page search control for Packages
         self._pkg_search_input = QLineEdit()
         self._pkg_search_input.setObjectName("searchBox")
-        self._pkg_search_input.setPlaceholderText("🔍 Search package by name...")
+        self._pkg_search_input.setPlaceholderText("Search package by name...")
+        self._pkg_search_input.addAction(
+            get_icon("search", color="#94A3B8", size=QSize(14, 14)),
+            QLineEdit.LeadingPosition,
+        )
         self._pkg_search_input.setClearButtonEnabled(True)
         self._pkg_search_input.setFixedHeight(38)
         self._pkg_search_input.setMinimumWidth(240)

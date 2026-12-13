@@ -171,12 +171,16 @@ class TransactionModal(QDialog):
         type_box = QHBoxLayout()
         type_box.setSpacing(10)
 
-        self._btn_type_dep = QPushButton("  📥 Deposit (Money In)")
+        self._btn_type_dep = QPushButton("  Deposit (Money In)")
+        self._btn_type_dep.setIcon(get_icon("download", color="#22C55E", size=QSize(14, 14)))
+        self._btn_type_dep.setIconSize(QSize(14, 14))
         self._btn_type_dep.setCursor(Qt.PointingHandCursor)
         self._btn_type_dep.setFixedHeight(38)
         self._btn_type_dep.clicked.connect(lambda: self._set_tx_type("deposit"))
 
-        self._btn_type_withd = QPushButton("  📤 Withdrawal (Money Out)")
+        self._btn_type_withd = QPushButton("  Withdrawal (Money Out)")
+        self._btn_type_withd.setIcon(get_icon("upload", color="#EF4444", size=QSize(14, 14)))
+        self._btn_type_withd.setIconSize(QSize(14, 14))
         self._btn_type_withd.setCursor(Qt.PointingHandCursor)
         self._btn_type_withd.setFixedHeight(38)
         self._btn_type_withd.clicked.connect(lambda: self._set_tx_type("withdrawal"))

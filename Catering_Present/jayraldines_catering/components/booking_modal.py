@@ -381,33 +381,39 @@ class BookingModal(QDialog):
 
     # Emitted on save with the flattened booking dict (see ``_save``).
     booking_saved = Signal(dict)
+    cancelled = Signal()
 
-    def __init__(self, parent=None, booking_data=None):
+    def __init__(self, parent=None, booking_data=None, embedded: bool = False):
         """Set up window chrome, sizing and all eagerly-built widgets.
 
         Args:
             parent: Optional parent widget.
             booking_data: Existing booking dict to edit; falsy => "new booking".
+            embedded: When True, render as an inline page widget instead of a popup dialog.
 
         Side effects: reads customers/occasions via ``repo``, builds steps 0 & 1
         immediately (2 & 3 are placeholders built on demand), and shows the first step.
         """
         super().__init__(parent)
+        self._embedded = bool(embedded)
         self._booking_data = booking_data or {}
         self._edit_mode = bool(booking_data)  # truthy booking_data => editing existing
         self.setWindowTitle("Edit Booking" if self._edit_mode else "New Booking")
-        self.setWindowFlags(Qt.Dialog | Qt.FramelessWindowHint)
-        self.setAttribute(Qt.WA_TranslucentBackground)
-        self.setModal(True)
+        if self._embedded:
+            self.setWindowFlags(Qt.Widget)
+            self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        else:
+            self.setWindowFlags(Qt.Dialog | Qt.FramelessWindowHint)
+            self.setAttribute(Qt.WA_TranslucentBackground)
+            self.setModal(True)
 
-        from PySide6.QtWidgets import QApplication
-        # Cap dialog height to 90% of the screen (or 920px) so it never overflows.
-        screen = QApplication.primaryScreen()
-        screen_h = screen.availableGeometry().height() if screen else 900
-        max_h = min(int(screen_h * 0.90), 920)
-        self.setFixedWidth(760)
-        self.setMinimumHeight(520)
-        self.setMaximumHeight(max_h)
+            # Cap dialog height to 90% of the screen (or 920px) so it never overflows.
+            screen = QApplication.primaryScreen()
+            screen_h = screen.availableGeometry().height() if screen else 900
+            max_h = min(int(screen_h * 0.90), 920)
+            self.setFixedWidth(760)
+            self.setMinimumHeight(520)
+            self.setMaximumHeight(max_h)
 
         self._step = 0                     # index into _STEPS of the visible step
         self._data = {}
@@ -467,14 +473,23 @@ class BookingModal(QDialog):
         title_col.addWidget(self._subtitle_lbl)
         title_row.addLayout(title_col)
         title_row.addStretch()
-        close_btn = QPushButton()
-        close_btn.setIcon(get_icon("close", color="#98A2B3", size=QSize(16, 16)))
-        close_btn.setIconSize(QSize(16, 16))
-        close_btn.setFixedSize(30, 30)
-        close_btn.setObjectName("modalCloseBtn")
-        close_btn.setCursor(Qt.PointingHandCursor)
-        close_btn.clicked.connect(self.reject)
-        title_row.addWidget(close_btn, alignment=Qt.AlignTop)
+        if self._embedded:
+            back_list_btn = QPushButton("  Back to Orders & Bookings")
+            back_list_btn.setObjectName("secondaryButton")
+            back_list_btn.setIcon(btn_icon_secondary("chevron-left"))
+            back_list_btn.setIconSize(QSize(14, 14))
+            back_list_btn.setCursor(Qt.PointingHandCursor)
+            back_list_btn.clicked.connect(self.reject)
+            title_row.addWidget(back_list_btn, alignment=Qt.AlignVCenter)
+        else:
+            close_btn = QPushButton()
+            close_btn.setIcon(get_icon("close", color="#98A2B3", size=QSize(16, 16)))
+            close_btn.setIconSize(QSize(16, 16))
+            close_btn.setFixedSize(30, 30)
+            close_btn.setObjectName("modalCloseBtn")
+            close_btn.setCursor(Qt.PointingHandCursor)
+            close_btn.clicked.connect(self.reject)
+            title_row.addWidget(close_btn, alignment=Qt.AlignTop)
         container_layout.addLayout(title_row)
 
         self._step_indicator = StepIndicator(_STEPS)
@@ -565,9 +580,20 @@ class BookingModal(QDialog):
     def showEvent(self, event):
         """Animate the dialog open (and auto-center) the first time it is shown."""
         super().showEvent(event)
-        animate_dialog_open(self, duration=240, auto_center=True)
+        if not getattr(self, "_embedded", False):
+            animate_dialog_open(self, duration=240, auto_center=True)
         # Do NOT pre-build steps 2/3 eagerly — lazy build on navigate prevents
         # tall hidden steps from inflating the stack height for other tabs.
+
+    def reject(self):
+        if getattr(self, "_embedded", False):
+            self.cancelled.emit()
+        else:
+            super().reject()
+
+    def accept(self):
+        if not getattr(self, "_embedded", False):
+            super().accept()
 
 
 
