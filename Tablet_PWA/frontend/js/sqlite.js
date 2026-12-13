@@ -299,6 +299,25 @@ const CEBU_CITIES = [
 let SQL = null;
 let db = null;
 let saveTimer = null;
+let lastNativeBackupMs = 0;
+
+function bytesToBase64(bytes) {
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+function base64ToBytes(b64) {
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
 
 function idbOpen() {
   return new Promise((resolve, reject) => {
@@ -334,6 +353,15 @@ function scheduleSave() {
   saveTimer = setTimeout(() => {
     const bytes = db.export();
     idbSave(bytes).catch((err) => console.error("DB save failed:", err));
+    try {
+      const now = Date.now();
+      if (window.AndroidNative?.saveAutoBackup && (now - lastNativeBackupMs) > 10000) {
+        lastNativeBackupMs = now;
+        window.AndroidNative.saveAutoBackup(bytesToBase64(bytes));
+      }
+    } catch (e) {
+      console.warn("Native auto-backup skipped:", e);
+    }
   }, 300);
 }
 
@@ -374,6 +402,17 @@ export async function initDb() {
   if (db) return db;
   SQL = await window.initSqlJs({ locateFile: (f) => `vendor/${f}` });
   let existing = await idbLoad();
+  if (!existing && window.AndroidNative?.loadAutoBackup) {
+    try {
+      const b64 = window.AndroidNative.loadAutoBackup();
+      if (b64 && b64.length > 0) {
+        existing = base64ToBytes(b64);
+        await idbSave(existing);
+      }
+    } catch (e) {
+      console.warn("Native auto-restore skipped:", e);
+    }
+  }
 
 
   db = existing ? new SQL.Database(new Uint8Array(existing)) : new SQL.Database();

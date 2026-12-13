@@ -222,6 +222,93 @@ public class MainActivity extends AppCompatActivity {
                     runOnUiThread(() -> Toast.makeText(MainActivity.this, "Save failed: " + e.getMessage(), Toast.LENGTH_SHORT).show());
                 }
             }
+
+            @JavascriptInterface
+            public void saveAutoBackup(String base64Data) {
+                try {
+                    if (base64Data == null || base64Data.isEmpty()) return;
+                    byte[] bytes = Base64.decode(base64Data, Base64.DEFAULT);
+                    String backupName = "jayraldines_tablet_autobackup.db";
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        ContentResolver resolver = getContentResolver();
+                        String relPath = Environment.DIRECTORY_DOWNLOADS + "/JayraldinesBackup/";
+                        try {
+                            resolver.delete(
+                                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                                MediaStore.Downloads.DISPLAY_NAME + "=? AND " + MediaStore.Downloads.RELATIVE_PATH + "=?",
+                                new String[]{backupName, relPath}
+                            );
+                        } catch (Exception ignored) {}
+                        ContentValues values = new ContentValues();
+                        values.put(MediaStore.Downloads.DISPLAY_NAME, backupName);
+                        values.put(MediaStore.Downloads.MIME_TYPE, "application/octet-stream");
+                        values.put(MediaStore.Downloads.RELATIVE_PATH, relPath);
+                        Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                        if (uri != null) {
+                            try (OutputStream os = resolver.openOutputStream(uri)) {
+                                if (os != null) {
+                                    os.write(bytes);
+                                    os.flush();
+                                }
+                            }
+                        }
+                    } else {
+                        File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "JayraldinesBackup");
+                        if (!dir.exists()) dir.mkdirs();
+                        try (OutputStream os = new FileOutputStream(new File(dir, backupName))) {
+                            os.write(bytes);
+                            os.flush();
+                        }
+                    }
+                } catch (Exception e) {
+                    Log.w("JayraldinesBackup", "Auto-backup failed: " + e.getMessage());
+                }
+            }
+
+            @JavascriptInterface
+            public String loadAutoBackup() {
+                try {
+                    String backupName = "jayraldines_tablet_autobackup.db";
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        ContentResolver resolver = getContentResolver();
+                        String relPath = Environment.DIRECTORY_DOWNLOADS + "/JayraldinesBackup/";
+                        try (android.database.Cursor cursor = resolver.query(
+                                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                                new String[]{MediaStore.Downloads._ID},
+                                MediaStore.Downloads.DISPLAY_NAME + "=? AND " + MediaStore.Downloads.RELATIVE_PATH + "=?",
+                                new String[]{backupName, relPath},
+                                MediaStore.Downloads.DATE_MODIFIED + " DESC")) {
+                            if (cursor != null && cursor.moveToFirst()) {
+                                long id = cursor.getLong(0);
+                                Uri uri = Uri.withAppendedPath(MediaStore.Downloads.EXTERNAL_CONTENT_URI, String.valueOf(id));
+                                try (java.io.InputStream is = resolver.openInputStream(uri);
+                                     java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream()) {
+                                    if (is != null) {
+                                        byte[] buf = new byte[8192];
+                                        int n;
+                                        while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
+                                        return Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP);
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        File f = new File(new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "JayraldinesBackup"), backupName);
+                        if (f.exists()) {
+                            try (java.io.InputStream is = new java.io.FileInputStream(f);
+                                 java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream()) {
+                                byte[] buf = new byte[8192];
+                                int n;
+                                while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
+                                return Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP);
+                            }
+                        }
+                    }
+                } catch (Exception e) {
+                    Log.w("JayraldinesBackup", "Auto-restore failed: " + e.getMessage());
+                }
+                return "";
+            }
         }, "AndroidNative");
 
         // Load offline standalone kiosk app

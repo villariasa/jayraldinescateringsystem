@@ -11,8 +11,17 @@ android {
         minSdk 24
         targetSdk 34
         def ciRun = System.getenv("GITHUB_RUN_NUMBER")?.toInteger() ?: 0
-        versionCode 68 + ciRun
-        versionName "2.8.${68 + ciRun}"
+        def gitCommits = 0
+        try {
+            def proc = "git rev-list --count HEAD".execute(null, project.rootDir)
+            proc.waitFor()
+            if (proc.exitValue() == 0) {
+                gitCommits = proc.text.trim().toInteger()
+            }
+        } catch (Exception ignored) {}
+        def computedCode = Math.max(68 + ciRun, gitCommits)
+        versionCode computedCode
+        versionName "2.8.${computedCode}"
     }
 
     signingConfigs {
