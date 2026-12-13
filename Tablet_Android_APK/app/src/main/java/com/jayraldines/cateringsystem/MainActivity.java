@@ -114,36 +114,59 @@ public class MainActivity extends AppCompatActivity {
                 }
                 MainActivity.this.filePathCallback = filePathCallback;
 
-                Intent takePictureIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-                File photoFile = null;
-                cameraImageUri = null;
-                try {
-                    File cacheDir = new File(getCacheDir(), "camera");
-                    if (!cacheDir.exists()) cacheDir.mkdirs();
-                    photoFile = File.createTempFile("photo_" + System.currentTimeMillis(), ".jpg", cacheDir);
-                    cameraImageUri = androidx.core.content.FileProvider.getUriForFile(
-                        MainActivity.this,
-                        getApplicationContext().getPackageName() + ".fileprovider",
-                        photoFile
-                    );
-                    takePictureIntent.putExtra(MediaStore.EXTRA_OUTPUT, cameraImageUri);
-                    takePictureIntent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                } catch (Exception e) {
-                    e.printStackTrace();
+                String[] acceptTypes = (fileChooserParams != null) ? fileChooserParams.getAcceptTypes() : null;
+                boolean imageOnly = false;
+                if (acceptTypes != null && acceptTypes.length > 0) {
+                    boolean hasAny = false;
+                    boolean allImages = true;
+                    for (String t : acceptTypes) {
+                        if (t == null || t.trim().isEmpty()) continue;
+                        hasAny = true;
+                        String lower = t.trim().toLowerCase();
+                        if (!lower.startsWith("image/") && !lower.equals(".png") && !lower.equals(".jpg")
+                                && !lower.equals(".jpeg") && !lower.equals(".webp") && !lower.equals(".gif")) {
+                            allImages = false;
+                            break;
+                        }
+                    }
+                    imageOnly = hasAny && allImages;
                 }
 
                 Intent contentSelectionIntent = new Intent(Intent.ACTION_GET_CONTENT);
                 contentSelectionIntent.addCategory(Intent.CATEGORY_OPENABLE);
-                contentSelectionIntent.setType("image/*");
+                contentSelectionIntent.setType(imageOnly ? "image/*" : "*/*");
 
-                Intent[] intentArray = (takePictureIntent.resolveActivity(getPackageManager()) != null && cameraImageUri != null)
-                    ? new Intent[]{takePictureIntent}
-                    : new Intent[0];
+                Intent[] intentArray = new Intent[0];
+                if (imageOnly) {
+                    Intent takePictureIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                    cameraImageUri = null;
+                    try {
+                        File cacheDir = new File(getCacheDir(), "camera");
+                        if (!cacheDir.exists()) cacheDir.mkdirs();
+                        File photoFile = File.createTempFile("photo_" + System.currentTimeMillis(), ".jpg", cacheDir);
+                        cameraImageUri = androidx.core.content.FileProvider.getUriForFile(
+                            MainActivity.this,
+                            getApplicationContext().getPackageName() + ".fileprovider",
+                            photoFile
+                        );
+                        takePictureIntent.putExtra(MediaStore.EXTRA_OUTPUT, cameraImageUri);
+                        takePictureIntent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        if (takePictureIntent.resolveActivity(getPackageManager()) != null && cameraImageUri != null) {
+                            intentArray = new Intent[]{takePictureIntent};
+                        }
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                } else {
+                    cameraImageUri = null;
+                }
 
                 Intent chooserIntent = new Intent(Intent.ACTION_CHOOSER);
                 chooserIntent.putExtra(Intent.EXTRA_INTENT, contentSelectionIntent);
-                chooserIntent.putExtra(Intent.EXTRA_TITLE, "Select from Gallery or Take Photo");
-                chooserIntent.putExtra(Intent.EXTRA_INITIAL_INTENTS, intentArray);
+                chooserIntent.putExtra(Intent.EXTRA_TITLE, imageOnly ? "Select from Gallery or Take Photo" : "Select File (.xlsx / .db)");
+                if (intentArray.length > 0) {
+                    chooserIntent.putExtra(Intent.EXTRA_INITIAL_INTENTS, intentArray);
+                }
 
                 startActivityForResult(chooserIntent, FILE_CHOOSER_REQ_CODE);
                 return true;

@@ -91,13 +91,12 @@ class DayCell(QFrame):
         self.is_current_month = is_current_month
         self.is_today = is_today
         
-        # Responsive sizing
-        self.setMinimumSize(100, 110)
+        # Responsive sizing (fits comfortably on 1280x720 / 1366x768 monitors)
+        self.setMinimumSize(80, 68)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
 
-        # Inline event rows are capped so a busy day doesn't blow out the grid
-        # row / clip its own text; clicking "Show N more" opens a modal with
-        # all events for the day (see _render_event_rows / _open_day_events_modal).
+        # Inline event rows are capped dynamically based on cell height so a
+        # busy day never clips its own text or hides "Show N more" on small screens.
         self._all_events = []
         self.EVENTS_CAP = 2
         
@@ -132,8 +131,8 @@ class DayCell(QFrame):
                 self.lbl_today.setObjectName("todayBadge")
                 self.lbl_today.setStyleSheet(
                     "background-color: #10B981; color: #FFFFFF; "
-                    "font-weight: 800; font-size: 8px; padding: 1px 5px; "
-                    "border-radius: 3px; letter-spacing: 0.5px;"
+                    "font-weight: 800; font-size: 7.5px; padding: 1px 4px; "
+                    "border-radius: 3px; letter-spacing: 0.3px;"
                 )
                 self.top_row.addWidget(self.lbl_today)
 
@@ -200,6 +199,18 @@ class DayCell(QFrame):
         self._all_events = events
         self._render_event_rows()
 
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if not self.is_current_month or self.day_num == 0:
+            return
+        # Show 1 event pill + "Show N more" on compact monitors (< 108px cell height),
+        # and 2 event pills on taller monitors.
+        new_cap = 1 if self.height() < 108 else 2
+        if new_cap != self.EVENTS_CAP:
+            self.EVENTS_CAP = new_cap
+            if self._all_events:
+                self._render_event_rows()
+
     def _render_event_rows(self):
         """Render up to ``EVENTS_CAP`` event rows plus a "Show N more" link
         that opens the full-day events modal when the day has more events.
@@ -249,6 +260,8 @@ class DayCell(QFrame):
 
             item_lbl = QLabel(html_text)
             item_lbl.setTextFormat(Qt.RichText)
+            item_lbl.setMinimumWidth(0)
+            item_lbl.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Maximum)
             item_lbl.setStyleSheet(
                 f"background-color: rgba(255, 255, 255, 0.05); "
                 f"border-left: 2.5px solid {b_col}; "
