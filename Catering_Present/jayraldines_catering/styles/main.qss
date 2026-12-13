@@ -465,7 +465,8 @@ QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
 
 /* --- FORM CONTROLS --- */
 QLineEdit, QDateEdit, QTimeEdit, QSpinBox, QDoubleSpinBox {
-    padding: 10px 14px;
+    padding: 6px 12px;
+    min-height: 22px;
     border: 1px solid #243244;
     border-radius: 8px;
     background-color: #1F2937;
@@ -480,7 +481,8 @@ QDoubleSpinBox::up-button, QDoubleSpinBox::down-button { width: 0px; border: non
 QSpinBox::up-button, QSpinBox::down-button { width: 16px; }
 
 QComboBox {
-    padding: 10px 14px;
+    padding: 6px 12px;
+    min-height: 22px;
     border: 1px solid #243244;
     border-radius: 8px;
     background-color: #1F2937;

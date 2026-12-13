@@ -1296,30 +1296,27 @@ class BillingPage(QWidget):
         inv_tab_lay = QVBoxLayout(invoices_tab)
         inv_tab_lay.setContentsMargins(0, 12, 0, 0)
 
-        # Dedicated Billing search box - previously this page had no search of
-        # its own and relied entirely on the global topbar search dispatcher
-        # (main_window.py routing into filter_search()), which isn't visible
-        # while sitting on this page's own filter row.
-        self._search = QLineEdit()
-        self._search.setObjectName("searchBox")
-        self._search.setPlaceholderText("Search invoices (customer, invoice #, status)...")
-        self._search.setFixedHeight(38)
-        self._search.setMaximumWidth(320)
-        self._search_timer = QTimer(self)
-        self._search_timer.setSingleShot(True)
-        # Long enough to let the user actually finish typing before firing a
-        # search (each search hits the DB + re-renders the card list) -
-        # 150ms fired on almost every keystroke for anyone typing at a
-        # normal pace, making it feel like it was fighting the user's typing.
-        self._search_timer.setInterval(500)
-        self._search_timer.timeout.connect(lambda: self.filter_search(self._search.text()))
-        self._search.textChanged.connect(lambda: self._search_timer.start())
-        inv_tab_lay.addWidget(self._search)
-
-        # ── Filter bar: customer + paid-status (server-side DB filters) ───────
+        # ── Search & Filter bar (single clean horizontal row) ────────────────
         filter_row = QHBoxLayout()
         filter_row.setContentsMargins(0, 0, 0, 8)
         filter_row.setSpacing(10)
+
+        self._search = QLineEdit()
+        self._search.setObjectName("searchBox")
+        self._search.setPlaceholderText("Search invoices (customer, invoice #, status)...")
+        self._search.addAction(
+            get_icon("search", color="#94A3B8", size=QSize(14, 14)),
+            QLineEdit.LeadingPosition,
+        )
+        self._search.setClearButtonEnabled(True)
+        self._search.setFixedHeight(36)
+        self._search.setMinimumWidth(240)
+        self._search_timer = QTimer(self)
+        self._search_timer.setSingleShot(True)
+        self._search_timer.setInterval(500)
+        self._search_timer.timeout.connect(lambda: self.filter_search(self._search.text()))
+        self._search.textChanged.connect(lambda: self._search_timer.start())
+        filter_row.addWidget(self._search, 1)
 
         cust_lbl = QLabel("Customer:")
         cust_lbl.setStyleSheet("font-size: 12px; font-weight: 700; color: #6B7280;")
@@ -1327,8 +1324,8 @@ class BillingPage(QWidget):
 
         self._customer_filter = QComboBox()
         self._customer_filter.setEditable(True)
-        self._customer_filter.setMinimumWidth(220)
-        self._customer_filter.setFixedHeight(34)
+        self._customer_filter.setMinimumWidth(200)
+        self._customer_filter.setFixedHeight(36)
         self._customer_filter.setInsertPolicy(QComboBox.NoInsert)
         self._customer_filter.addItem("All Customers", None)
         self._customer_filter.lineEdit().setPlaceholderText("All Customers")
@@ -1343,8 +1340,8 @@ class BillingPage(QWidget):
         filter_row.addWidget(status_lbl)
 
         self._paid_filter = QComboBox()
-        self._paid_filter.setFixedHeight(34)
-        self._paid_filter.setMinimumWidth(170)
+        self._paid_filter.setFixedHeight(36)
+        self._paid_filter.setMinimumWidth(185)
         # Default view: unpaid/partial invoices only, so unpaid balances are
         # immediately visible without switching filters.
         self._paid_filter.addItem("Unpaid Invoices (Default)", "unpaid")
@@ -1355,7 +1352,6 @@ class BillingPage(QWidget):
         self._paid_filter.currentIndexChanged.connect(self._on_filter_changed)
         filter_row.addWidget(self._paid_filter)
 
-        filter_row.addStretch()
         inv_tab_lay.addLayout(filter_row)
 
         self.scroll_area = QScrollArea()
@@ -1533,15 +1529,13 @@ class BillingPage(QWidget):
             if hasattr(self, "_dp3_val"):
                 self._dp3_val.setText(f"{events_cnt} Event{'s' if events_cnt != 1 else ''}")
 
-            period = getattr(self, "_header_period", None)
-            suffix = f" ({period})" if (period and period not in ("All Time", "All Time (Default)")) else ""
             for lbl_attr, base in (
                 ("_dp_down_lbl", "DOWN PAYMENT"), ("_dp2_lbl", "UNPAID BALANCE"),
                 ("_dp_onproc_lbl", "ON PROCESS"), ("_dp1_lbl", "TOTAL RECEIVED"),
                 ("_dp3_lbl", "ACTIVE EVENTS"),
             ):
                 if hasattr(self, lbl_attr):
-                    getattr(self, lbl_attr).setText(base + suffix)
+                    getattr(self, lbl_attr).setText(base)
         except Exception:
             pass
 
@@ -1825,7 +1819,7 @@ class BillingPage(QWidget):
         c1.addWidget(date_lbl)
         occasion = inv.get("occasion") or ""
         if occasion:
-            occ_lbl = QLabel(f"🎉 {occasion}")
+            occ_lbl = QLabel(f"Occasion: {occasion}")
             occ_lbl.setObjectName("subtitle")
             occ_lbl.setStyleSheet("font-weight: 600;")
             c1.addWidget(occ_lbl)
@@ -1878,33 +1872,43 @@ class BillingPage(QWidget):
 
         lay.addLayout(c2, 4)
 
-        # Col 3: Status & Verification badge
-        col_status = QVBoxLayout()
+        # Col 3: Status & Verification badge (fixed-width aligned column)
+        status_w = QWidget()
+        status_w.setFixedWidth(96)
+        status_w.setStyleSheet("background: transparent;")
+        col_status = QVBoxLayout(status_w)
+        col_status.setContentsMargins(0, 0, 0, 0)
         col_status.setSpacing(4)
+        col_status.setAlignment(Qt.AlignVCenter | Qt.AlignCenter)
         status = inv.get("status", "")
         s_color = _STATUS_COLORS.get(status, "#9CA3AF")
         status_lbl = QLabel(status)
-        status_lbl.setStyleSheet(f"font-weight: 700; font-size: 11px; color: {s_color}; padding: 3px 8px; background: rgba(255,255,255,0.05); border-radius: 6px;")
+        status_lbl.setAlignment(Qt.AlignCenter)
+        status_lbl.setStyleSheet(f"font-weight: 700; font-size: 11px; color: {s_color}; padding: 4px 10px; background: rgba(255,255,255,0.06); border-radius: 6px;")
         col_status.addWidget(status_lbl)
 
         if not is_verified and paid > 0:
             unver_lbl = QLabel("Unverified")
-            unver_lbl.setStyleSheet("font-weight: 700; font-size: 10px; color: #F59E0B; padding: 2px 6px; background: rgba(245,158,11,0.15); border-radius: 4px;")
+            unver_lbl.setAlignment(Qt.AlignCenter)
+            unver_lbl.setStyleSheet("font-weight: 700; font-size: 10px; color: #F59E0B; padding: 2px 8px; background: rgba(245,158,11,0.15); border-radius: 4px;")
             col_status.addWidget(unver_lbl)
 
         if inv.get("on_process"):
             onproc_lbl = QLabel("ON PROCESS")
-            onproc_lbl.setStyleSheet("font-weight: 700; font-size: 10px; color: #A78BFA; padding: 2px 6px; background: rgba(167,139,250,0.15); border-radius: 4px;")
+            onproc_lbl.setAlignment(Qt.AlignCenter)
+            onproc_lbl.setStyleSheet("font-weight: 700; font-size: 10px; color: #A78BFA; padding: 2px 8px; background: rgba(167,139,250,0.15); border-radius: 4px;")
             col_status.addWidget(onproc_lbl)
 
-        lay.addLayout(col_status)
+        lay.addWidget(status_w)
 
-        # Col 4: Action Buttons
+        # Col 4: Action Buttons (fixed minimum width so columns align vertically across cards)
         actions_w = QFrame()
+        actions_w.setMinimumWidth(330)
         actions_w.setStyleSheet("background: transparent;")
         actions_l = QHBoxLayout(actions_w)
         actions_l.setContentsMargins(0, 0, 0, 0)
         actions_l.setSpacing(6)
+        actions_l.addStretch()
 
         # Manual Verify Payment Action Button
         if can_edit and not is_verified and paid > 0:

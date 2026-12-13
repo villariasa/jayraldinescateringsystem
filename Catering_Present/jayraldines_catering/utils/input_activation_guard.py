@@ -53,8 +53,20 @@ class InputActivationGuard(QObject):
                 permanent = obj.isReadOnly()
                 setattr(obj, _PERMANENT_ATTR, permanent)
                 setattr(obj, _MANAGED_ATTR, True)
+                if isinstance(obj, QAbstractSpinBox):
+                    obj.setFocusPolicy(Qt.StrongFocus)
                 if not permanent and not obj.hasFocus():
                     obj.setReadOnly(True)
+            elif et == QEvent.Wheel and isinstance(obj, QAbstractSpinBox):
+                # Never let mouse-wheel scrolling alter spinbox/date/time values
+                # (even when focused); always forward scroll to the parent area.
+                parent = obj.parentWidget()
+                while parent is not None:
+                    if isinstance(parent, QAbstractScrollArea):
+                        QApplication.sendEvent(parent.viewport(), event)
+                        break
+                    parent = parent.parentWidget()
+                return True
             elif not getattr(obj, _PERMANENT_ATTR, False):
                 if et == QEvent.FocusIn:
                     obj.setReadOnly(False)
@@ -73,8 +85,17 @@ class InputActivationGuard(QObject):
                 elif et == QEvent.MouseButtonPress and obj.isReadOnly():
                     obj.setReadOnly(False)
 
-        elif isinstance(obj, QComboBox) and not obj.hasFocus():
-            if et == QEvent.Wheel:
+        elif isinstance(obj, QComboBox):
+            if et == QEvent.Show and not getattr(obj, _MANAGED_ATTR, False):
+                setattr(obj, _MANAGED_ATTR, True)
+                obj.setFocusPolicy(Qt.StrongFocus)
+            elif et == QEvent.Wheel:
+                # Allow wheel scrolling only when the dropdown list itself is open.
+                try:
+                    if obj.view() and obj.view().isVisible():
+                        return False
+                except Exception:
+                    pass
                 parent = obj.parentWidget()
                 while parent is not None:
                     if isinstance(parent, QAbstractScrollArea):
@@ -82,7 +103,7 @@ class InputActivationGuard(QObject):
                         break
                     parent = parent.parentWidget()
                 return True
-            if et == QEvent.MouseButtonPress:
+            elif et == QEvent.MouseButtonPress and not obj.hasFocus():
                 obj.setFocus(Qt.MouseFocusReason)
 
         return False

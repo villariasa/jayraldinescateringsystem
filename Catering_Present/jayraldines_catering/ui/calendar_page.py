@@ -381,6 +381,7 @@ class ScheduleCard(AnimatedCard):
 
         if source == "booking" and ref:
             meta_row = QHBoxLayout()
+            meta_row.setSpacing(8)
             ref_lbl = QLabel(f"Booking: {ref}")
             ref_lbl.setStyleSheet("font-size:11px;color:#3B82F6;font-weight:700;")
             meta_row.addWidget(ref_lbl)
@@ -391,22 +392,24 @@ class ScheduleCard(AnimatedCard):
                 st_lbl.setStyleSheet(f"font-size:11px;font-weight:700;color:{st_colors.get(str(status).upper(),'#9CA3AF')};")
                 meta_row.addWidget(st_lbl)
             meta_row.addStretch()
+            layout.addLayout(meta_row)
 
-            # Payment badge only makes sense when a contract total exists.
+            # Payment badge on its own row so long amounts never overflow the card width.
             if total_amount > 0:
+                pay_row = QHBoxLayout()
                 if balance <= 0:
-                    # Nothing owed -> fully paid.
-                    pay_lbl = QLabel("✓ Fully Paid")
-                    pay_lbl.setStyleSheet("font-size:10px;font-weight:700;color:#22C55E;background:rgba(34,197,94,0.12);padding:2px 6px;border-radius:4px;")
+                    pay_lbl = QLabel("Fully Paid")
+                    pay_lbl.setStyleSheet("font-size:10px;font-weight:700;color:#22C55E;background:rgba(34,197,94,0.12);padding:2px 8px;border-radius:4px;")
                 elif amount_paid > 0:
                     pay_lbl = QLabel(f"₱ {amount_paid:,.0f} Paid (Bal: ₱{balance:,.0f})")
-                    pay_lbl.setStyleSheet("font-size:10px;font-weight:700;color:#38BDF8;background:rgba(56,189,248,0.12);padding:2px 6px;border-radius:4px;")
+                    pay_lbl.setStyleSheet("font-size:10px;font-weight:700;color:#38BDF8;background:rgba(56,189,248,0.12);padding:2px 8px;border-radius:4px;")
                 else:
                     pay_lbl = QLabel("Unpaid (₱ 0 DP)")
-                    pay_lbl.setStyleSheet("font-size:10px;font-weight:700;color:#F59E0B;background:rgba(245,158,11,0.12);padding:2px 6px;border-radius:4px;")
-                meta_row.addWidget(pay_lbl)
-
-            layout.addLayout(meta_row)
+                    pay_lbl.setStyleSheet("font-size:10px;font-weight:700;color:#F59E0B;background:rgba(245,158,11,0.12);padding:2px 8px;border-radius:4px;")
+                pay_lbl.setWordWrap(True)
+                pay_row.addWidget(pay_lbl)
+                pay_row.addStretch()
+                layout.addLayout(pay_row)
 
         # Only reformat when the value isn't already a range or AM/PM string,
         # so pre-formatted times pass through untouched.
@@ -693,6 +696,7 @@ class DayEventsDialog(QDialog):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         scroll.setFrameShape(QFrame.NoFrame)
         scroll.setMinimumHeight(260)
         scroll.setMaximumHeight(460)
@@ -939,6 +943,7 @@ class CalendarPage(QWidget):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         scroll.setFrameShape(QFrame.NoFrame)
         scroll.setStyleSheet("background: transparent;")
         scroll.setWidget(sp_body)
