@@ -505,14 +505,9 @@ class ChefMascot(QWidget):
         anim.start()
 
     def _blink(self):
-        anim = QPropertyAnimation(self, b"eye_scale_prop", self)
-        anim.setDuration(160)
-        anim.setStartValue(1.0)
-        anim.setKeyValueAt(0.5, 0.05)
-        anim.setEndValue(1.0)
-        anim.setEasingCurve(QEasingCurve.InOutQuad)
-        anim.start()
-        self._blink_anim = anim
+        self._eye_scale = 0.05
+        self.update()
+        QTimer.singleShot(110, lambda: (setattr(self, "_eye_scale", 1.0), self.update()))
 
     def _bounce(self, target_scale: float):
         anim = QPropertyAnimation(self, b"scale_prop", self)

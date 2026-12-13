@@ -34,6 +34,13 @@ from PySide6.QtWidgets import (
 
 _READONLY_TYPES = (QAbstractSpinBox, QLineEdit, QTextEdit, QPlainTextEdit)
 _ALL_GUARDED_TYPES = _READONLY_TYPES + (QComboBox,)
+_HANDLED_EVENTS = frozenset((
+    QEvent.Show,
+    QEvent.FocusIn,
+    QEvent.FocusOut,
+    QEvent.MouseButtonPress,
+    QEvent.Wheel,
+))
 
 _MANAGED_ATTR = "_input_guard_managed"
 _PERMANENT_ATTR = "_input_guard_permanent_readonly"
@@ -41,10 +48,9 @@ _PERMANENT_ATTR = "_input_guard_permanent_readonly"
 
 class InputActivationGuard(QObject):
     def eventFilter(self, obj, event):
-        if not isinstance(obj, _ALL_GUARDED_TYPES):
-            return False
-
         et = event.type()
+        if et not in _HANDLED_EVENTS or not isinstance(obj, _ALL_GUARDED_TYPES):
+            return False
 
         if isinstance(obj, _READONLY_TYPES):
             if et == QEvent.Show and not getattr(obj, _MANAGED_ATTR, False):

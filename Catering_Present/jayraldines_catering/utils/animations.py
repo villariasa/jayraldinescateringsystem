@@ -31,31 +31,9 @@ def create_soft_shadow(widget, radius=15, y_offset=4, opacity=20):
     return None
 
 def apply_fade_in(widget, duration=600):
-    """Applies a smooth fade-in effect to a widget on load.
-    The effect is removed once the fade completes (see animate_slide_fade_in)."""
-    # FIX: Attach to the widget so Python doesn't garbage collect them!
-    widget._opacity_effect = QGraphicsOpacityEffect(widget)
-    widget.setGraphicsEffect(widget._opacity_effect)
-
-    widget._fade_anim = QPropertyAnimation(widget._opacity_effect, b"opacity", widget)
-    widget._fade_anim.setDuration(duration)
-    widget._fade_anim.setStartValue(0.0)
-    widget._fade_anim.setEndValue(1.0)
-    widget._fade_anim.setEasingCurve(QEasingCurve.OutCubic)
-
-    def _cleanup():
-        # Drop the opacity effect once faded in so the widget renders normally
-        # again (no lingering offscreen buffer) and release our references.
-        try:
-            widget.setGraphicsEffect(None)
-        except RuntimeError:
-            pass  # widget already destroyed by Qt
-        widget._opacity_effect = None
-
-    widget._fade_anim.finished.connect(_cleanup)
-    widget._fade_anim.start()
-
-    return widget._fade_anim
+    """Lightweight no-op: QGraphicsOpacityEffect forces full-screen offscreen
+    software rasterization on laptop GPUs, causing page-switch and scroll lag."""
+    return None
 
 
 def _opacity_effect(widget):
@@ -75,38 +53,8 @@ def _opacity_effect(widget):
 
 
 def animate_slide_fade_in(widget, offset_x=0, offset_y=0, duration=220):
-    """Lightweight fade animation used for stacked content changes.
-
-    The QGraphicsOpacityEffect is REMOVED when the fade completes — a
-    lingering effect forces the widget to render through an offscreen
-    buffer, which corrupts child repaints (inputs vanishing on hover).
-    """
-    effect = _opacity_effect(widget)
-    if effect is None:
-        return None  # widget has an incompatible effect; skip animating
-    effect.setOpacity(0.0)  # start fully transparent
-    # Grouped so the cleanup fires when the whole animation completes.
-    group = QParallelAnimationGroup(widget)
-    fade_anim = QPropertyAnimation(effect, b"opacity", group)
-    fade_anim.setDuration(duration)
-    fade_anim.setStartValue(0.0)
-    fade_anim.setEndValue(1.0)
-    fade_anim.setEasingCurve(QEasingCurve.OutCubic)
-    group.addAnimation(fade_anim)
-
-    def _cleanup():
-        try:
-            widget.setGraphicsEffect(None)
-        except RuntimeError:
-            pass  # widget already destroyed
-        widget._slide_fade_group = None
-
-    group.finished.connect(_cleanup)
-    # Keep a reference on the widget so Python's GC doesn't collect the running
-    # animation group mid-flight.
-    widget._slide_fade_group = group
-    group.start()
-    return group
+    """Instant transition without QGraphicsOpacityEffect offscreen-buffer stalls."""
+    return None
 
 
 def _scaled_rect(rect: QRect, scale: float) -> QRect:
@@ -156,41 +104,7 @@ def center_dialog_on_window(dialog):
 
 
 def animate_dialog_open(dialog, duration=240, auto_center=True):
-    """Subtle modal scale/fade-in with automatic true centering over MainWindow."""
+    """Center modal over MainWindow instantaneously without geometry-relayout stutter."""
     if auto_center:
         center_dialog_on_window(dialog)
-
-    def run():
-        # Deferred to the next event-loop tick (see singleShot below) so the
-        # dialog has been laid out and reports its real final geometry.
-        final_rect = dialog.geometry()
-        if final_rect.width() <= 1 or final_rect.height() <= 1:
-            return  # not laid out yet; skip animating to avoid a bad start rect
-
-        # Begin slightly scaled down and transparent, then grow to final size.
-        start_rect = _scaled_rect(final_rect, 0.96)
-        dialog.setWindowOpacity(0.0)
-        dialog.setGeometry(start_rect)
-
-        group = QParallelAnimationGroup(dialog)
-
-        geo_anim = QPropertyAnimation(dialog, b"geometry", group)
-        geo_anim.setDuration(duration)
-        geo_anim.setStartValue(start_rect)
-        geo_anim.setEndValue(final_rect)
-        geo_anim.setEasingCurve(QEasingCurve.OutCubic)
-        group.addAnimation(geo_anim)
-
-        fade_anim = QPropertyAnimation(dialog, b"windowOpacity", group)
-        fade_anim.setDuration(duration)
-        fade_anim.setStartValue(0.0)
-        fade_anim.setEndValue(1.0)
-        fade_anim.setEasingCurve(QEasingCurve.OutCubic)
-        group.addAnimation(fade_anim)
-
-        # Hold a reference so the group survives until the animation finishes.
-        dialog._dialog_open_group = group
-        group.start()
-
-    # Run on the next tick so geometry is valid before we animate it.
-    QTimer.singleShot(0, run)
+    return None

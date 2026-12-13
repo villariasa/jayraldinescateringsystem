@@ -53,9 +53,11 @@ _pg_conn: Optional[Any] = None        # Legacy alias — points to first pool co
 _sqlite_path: Optional[Path] = None
 _keepalive_started: bool = False
 
-_POOL_MIN_CONNS = 5
+_POOL_MIN_CONNS = 1
 _POOL_MAX_CONNS = 32
 _pg_pool_semaphore: Optional[threading.BoundedSemaphore] = None
+_pg_last_fail_ts: float = 0.0
+_PG_FAIL_COOLDOWN_SEC: float = 10.0
 
 
 def get_sqlite_db_path() -> Path:
@@ -1050,13 +1052,15 @@ def _ensure_pg_places_and_auth(conn) -> None:
 
 def connect_postgres(force: bool = False) -> bool:
     """Connect to PostgreSQL using a ThreadedConnectionPool."""
-    global _pg_pool, _pg_conn, _engine_type, _keepalive_started, _pg_pool_semaphore
+    global _pg_pool, _pg_conn, _engine_type, _keepalive_started, _pg_pool_semaphore, _pg_last_fail_ts
     if not _PSYCOPG2_AVAILABLE:
         return False
 
     with _db_lock:
         if not force and _engine_type == "postgres" and _pg_pool is not None:
             return True
+        if not force and _pg_last_fail_ts > 0.0 and (time.monotonic() - _pg_last_fail_ts) < _PG_FAIL_COOLDOWN_SEC:
+            return False
 
         load_db_config()
 
@@ -1064,12 +1068,16 @@ def connect_postgres(force: bool = False) -> bool:
         env_user = os.environ.get("DB_USER")
         user = env_user if env_user else getpass.getuser()
         cfg = {
-            "host":            os.environ.get("DB_HOST", "localhost"),
-            "port":            int(os.environ.get("DB_PORT", "5432")),
-            "dbname":          os.environ.get("DB_NAME", "jayraldines_catering"),
-            "user":            user,
-            "password":        os.environ.get("DB_PASSWORD", "12345678"),
-            "connect_timeout": 4,
+            "host":               os.environ.get("DB_HOST", "localhost"),
+            "port":               int(os.environ.get("DB_PORT", "5432")),
+            "dbname":             os.environ.get("DB_NAME", "jayraldines_catering"),
+            "user":               user,
+            "password":           os.environ.get("DB_PASSWORD", "12345678"),
+            "connect_timeout":    2,
+            "keepalives":         1,
+            "keepalives_idle":    15,
+            "keepalives_interval": 5,
+            "keepalives_count":   3,
         }
 
         try:
@@ -1095,6 +1103,7 @@ def connect_postgres(force: bool = False) -> bool:
             finally:
                 _pg_pool.putconn(_boot_conn)
 
+            _pg_last_fail_ts = 0.0
             _engine_type = "postgres"
             log.info(f"Connected to PostgreSQL via ThreadedConnectionPool ({_POOL_MIN_CONNS}–{_POOL_MAX_CONNS} connections).")
 
@@ -1105,6 +1114,7 @@ def connect_postgres(force: bool = False) -> bool:
 
             return True
         except Exception as exc:
+            _pg_last_fail_ts = time.monotonic()
             log.warning(f"PostgreSQL connection pool failed: {exc}. Using SQLite embedded database.")
             _pg_pool = None
             return False
