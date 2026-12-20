@@ -19,3 +19,4 @@
 - [12/23] Desktop: verified BillingPage single-row filter bar and aligned card columns
 - [13/23] Desktop: verified BillingPage ON PROCESS KPI aggregation for unpaid entries
 - [14/23] Desktop: verified removal of offscreen QGraphicsOpacityEffect animations
+- [15/23] Desktop: verified PostgreSQL pool minconn=1, keepalives, and 10s cooldown
