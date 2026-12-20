@@ -41,3 +41,4 @@
 - [14/20] Tablet APK: verified MainActivity onShowFileChooser for .xlsx and .db files
 - [15/20] Tablet APK: verified persistent Downloads/JayraldinesBackup auto-backup
 - [16/20] Tablet APK: verified monotonic versionCode via git rev-list
+- [17/20] Release: verified v4.8.9 installer and APK release alignment
