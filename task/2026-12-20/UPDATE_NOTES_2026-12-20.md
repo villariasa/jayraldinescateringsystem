@@ -36,3 +36,4 @@
 - [9/20] Desktop: verified Calendar DayCell responsive height cap for small monitors
 - [10/20] Desktop: verified Billing toolbar alignment and ON PROCESS KPI total
 - [11/20] Desktop: verified UI performance optimizations (no offscreen opacity stalls)
+- [12/20] Desktop: verified PostgreSQL pool minconn=1, keepalives, and 10s cooldown
