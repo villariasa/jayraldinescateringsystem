@@ -14,3 +14,4 @@
 - [7/23] Desktop: verified warm cream/stone light_mode palette consistency
 - [8/23] Desktop: verified Tailwind SVG icons in utils/icons.py across pages
 - [9/23] Desktop: verified global input padding (6px 12px) in main.qss and light.qss
+- [10/23] Desktop: verified InputActivationGuard wheel-scroll blocking on spinboxes/combos
