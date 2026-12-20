@@ -12,3 +12,4 @@
 - [5/23] Desktop: verified Sidebar hover-expand and collapsed icon-only default
 - [6/23] Desktop: verified SettingsPage 5-tab layout and permission gating
 - [7/23] Desktop: verified warm cream/stone light_mode palette consistency
+- [8/23] Desktop: verified Tailwind SVG icons in utils/icons.py across pages
