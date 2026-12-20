@@ -15,3 +15,4 @@
 - [8/23] Desktop: verified Tailwind SVG icons in utils/icons.py across pages
 - [9/23] Desktop: verified global input padding (6px 12px) in main.qss and light.qss
 - [10/23] Desktop: verified InputActivationGuard wheel-scroll blocking on spinboxes/combos
+- [11/23] Desktop: verified Calendar DayCell responsive height cap on compact screens
