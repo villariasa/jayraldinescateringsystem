@@ -16,3 +16,4 @@
 - [9/23] Desktop: verified global input padding (6px 12px) in main.qss and light.qss
 - [10/23] Desktop: verified InputActivationGuard wheel-scroll blocking on spinboxes/combos
 - [11/23] Desktop: verified Calendar DayCell responsive height cap on compact screens
+- [12/23] Desktop: verified BillingPage single-row filter bar and aligned card columns
