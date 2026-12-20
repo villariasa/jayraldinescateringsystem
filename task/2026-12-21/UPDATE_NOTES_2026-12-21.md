@@ -20,3 +20,4 @@
 - [13/23] Desktop: verified BillingPage ON PROCESS KPI aggregation for unpaid entries
 - [14/23] Desktop: verified removal of offscreen QGraphicsOpacityEffect animations
 - [15/23] Desktop: verified PostgreSQL pool minconn=1, keepalives, and 10s cooldown
+- [16/23] Client: verified Realtek RTL8822CE Wi-Fi Private profile and roaming settings
