@@ -11,3 +11,4 @@
 - [4/23] Desktop: verified AddMultipleBookingsDialog save lock and LoadingOverlay
 - [5/23] Desktop: verified Sidebar hover-expand and collapsed icon-only default
 - [6/23] Desktop: verified SettingsPage 5-tab layout and permission gating
+- [7/23] Desktop: verified warm cream/stone light_mode palette consistency
