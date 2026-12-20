@@ -38,3 +38,4 @@
 - [11/20] Desktop: verified UI performance optimizations (no offscreen opacity stalls)
 - [12/20] Desktop: verified PostgreSQL pool minconn=1, keepalives, and 10s cooldown
 - [13/20] Client: documented Realtek RTL8822CE Wi-Fi stability tuning steps
+- [14/20] Tablet APK: verified MainActivity onShowFileChooser for .xlsx and .db files
