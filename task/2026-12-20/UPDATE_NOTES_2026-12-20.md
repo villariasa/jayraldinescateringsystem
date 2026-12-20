@@ -32,3 +32,4 @@
 - [5/20] Desktop: verified 5-tab SettingsPage layout and permission rebuild
 - [6/20] Desktop: verified warm cream light_mode palette tokens
 - [7/20] Desktop: verified Tailwind SVG icon replacements across modules
+- [8/20] Desktop: verified input padding and scroll-wheel guard across forms
