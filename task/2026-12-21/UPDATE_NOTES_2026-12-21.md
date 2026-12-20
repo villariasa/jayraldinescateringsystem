@@ -17,3 +17,4 @@
 - [10/23] Desktop: verified InputActivationGuard wheel-scroll blocking on spinboxes/combos
 - [11/23] Desktop: verified Calendar DayCell responsive height cap on compact screens
 - [12/23] Desktop: verified BillingPage single-row filter bar and aligned card columns
+- [13/23] Desktop: verified BillingPage ON PROCESS KPI aggregation for unpaid entries
