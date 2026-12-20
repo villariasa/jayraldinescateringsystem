@@ -22,3 +22,4 @@
 - [15/23] Desktop: verified PostgreSQL pool minconn=1, keepalives, and 10s cooldown
 - [16/23] Client: verified Realtek RTL8822CE Wi-Fi Private profile and roaming settings
 - [17/23] Tablet APK: verified MainActivity onShowFileChooser for .xlsx and .db files
+- [18/23] Tablet APK: verified Downloads/JayraldinesBackup rolling auto-backup
