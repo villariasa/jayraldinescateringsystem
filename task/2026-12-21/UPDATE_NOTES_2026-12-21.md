@@ -9,3 +9,4 @@
 - [2/23] Desktop: verified PackageMenuSelectionDialog category tab filtering
 - [3/23] Desktop: verified BookingPage inline New/Edit Booking subpage flow
 - [4/23] Desktop: verified AddMultipleBookingsDialog save lock and LoadingOverlay
+- [5/23] Desktop: verified Sidebar hover-expand and collapsed icon-only default
