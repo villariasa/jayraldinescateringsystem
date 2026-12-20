@@ -27,3 +27,4 @@
 - [20/23] Release: verified v4.8.9 installer and release-signed APK alignment
 - [21/23] Planning: verified SERVER_SYNC_AND_LAN_PLAN_2026-12-13.md readiness
 - [22/23] Maintenance: verified local cache cleanup and drive health
+- [23/23] Summary: finalized 2026-12-21 update notes and sync log
