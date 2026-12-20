@@ -7,3 +7,4 @@
 
 ## Daily Sync & Maintenance Log (2026-12-21)
 - [2/23] Desktop: verified PackageMenuSelectionDialog category tab filtering
+- [3/23] Desktop: verified BookingPage inline New/Edit Booking subpage flow
