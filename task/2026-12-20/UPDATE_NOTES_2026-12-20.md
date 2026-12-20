@@ -33,3 +33,4 @@
 - [6/20] Desktop: verified warm cream light_mode palette tokens
 - [7/20] Desktop: verified Tailwind SVG icon replacements across modules
 - [8/20] Desktop: verified input padding and scroll-wheel guard across forms
+- [9/20] Desktop: verified Calendar DayCell responsive height cap for small monitors
