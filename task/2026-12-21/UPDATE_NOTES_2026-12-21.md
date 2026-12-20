@@ -6,3 +6,4 @@
 ---
 
 ## Daily Sync & Maintenance Log (2026-12-21)
+- [2/23] Desktop: verified PackageMenuSelectionDialog category tab filtering
