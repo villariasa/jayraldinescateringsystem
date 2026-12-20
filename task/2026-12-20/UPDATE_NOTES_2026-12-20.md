@@ -35,3 +35,4 @@
 - [8/20] Desktop: verified input padding and scroll-wheel guard across forms
 - [9/20] Desktop: verified Calendar DayCell responsive height cap for small monitors
 - [10/20] Desktop: verified Billing toolbar alignment and ON PROCESS KPI total
+- [11/20] Desktop: verified UI performance optimizations (no offscreen opacity stalls)
