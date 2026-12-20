@@ -26,3 +26,4 @@
 ---
 
 ## Daily Sync & Maintenance Log (2026-12-20)
+- [2/20] Desktop: verified PackageMenuSelectionDialog category tabs and search
