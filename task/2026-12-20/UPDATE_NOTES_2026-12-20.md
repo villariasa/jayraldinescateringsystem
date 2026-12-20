@@ -28,3 +28,4 @@
 ## Daily Sync & Maintenance Log (2026-12-20)
 - [2/20] Desktop: verified PackageMenuSelectionDialog category tabs and search
 - [3/20] Desktop: verified inline BookingModal and AddMultipleBookingsDialog navigation
+- [4/20] Desktop: verified hover-expand Sidebar collapsed default state
