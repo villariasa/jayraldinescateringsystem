@@ -42,3 +42,4 @@
 - [15/20] Tablet APK: verified persistent Downloads/JayraldinesBackup auto-backup
 - [16/20] Tablet APK: verified monotonic versionCode via git rev-list
 - [17/20] Release: verified v4.8.9 installer and APK release alignment
+- [18/20] Planning: reviewed SERVER_SYNC_AND_LAN_PLAN_2026-12-13.md scope
