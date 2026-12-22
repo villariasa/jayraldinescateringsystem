@@ -6,3 +6,4 @@
 ---
 
 ## Daily Sync & Maintenance Log (2026-12-22)
+- [2/23] Desktop: verified version.py and installer.iss v4.8.9 alignment
