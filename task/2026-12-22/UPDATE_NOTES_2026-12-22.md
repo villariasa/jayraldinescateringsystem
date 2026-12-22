@@ -8,3 +8,4 @@
 ## Daily Sync & Maintenance Log (2026-12-22)
 - [2/23] Desktop: verified version.py and installer.iss v4.8.9 alignment
 - [3/23] Desktop: verified BookingPage and AddMultipleBookingsDialog presence
+- [4/23] Desktop: verified Sidebar component integration in main_window.py
