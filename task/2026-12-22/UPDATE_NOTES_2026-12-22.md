@@ -10,3 +10,4 @@
 - [3/23] Desktop: verified BookingPage and AddMultipleBookingsDialog presence
 - [4/23] Desktop: verified Sidebar component integration in main_window.py
 - [5/23] Desktop: verified SettingsPage module presence and layout
+- [6/23] Desktop: verified palette.py light_mode configuration
