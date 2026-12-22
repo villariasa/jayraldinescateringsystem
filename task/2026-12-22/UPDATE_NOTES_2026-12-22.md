@@ -22,3 +22,4 @@
 - [15/23] Tablet APK: verified app/build.gradle monotonic git rev-list versionCode
 - [16/23] Tests: passed 9 pure-Python unit tests (version, installer, shell, booking, billing)
 - [17/23] Planning: verified SERVER_SYNC_AND_LAN_PLAN_2026-12-13.md presence
+- [18/23] Docs: verified ARCHITECTURE.md system documentation presence
