@@ -11,3 +11,4 @@
 - [4/23] Desktop: verified Sidebar component integration in main_window.py
 - [5/23] Desktop: verified SettingsPage module presence and layout
 - [6/23] Desktop: verified palette.py light_mode configuration
+- [7/23] Desktop: verified utils/icons.py SVG icon registry
