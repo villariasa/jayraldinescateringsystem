@@ -24,3 +24,4 @@
 - [17/23] Planning: verified SERVER_SYNC_AND_LAN_PLAN_2026-12-13.md presence
 - [18/23] Docs: verified ARCHITECTURE.md system documentation presence
 - [19/23] Scripts: verified autocommit.ps1, release.ps1, and build_apk.bat presence
+- [20/23] Workspace: confirmed runtime tablet webp assets remain untracked
