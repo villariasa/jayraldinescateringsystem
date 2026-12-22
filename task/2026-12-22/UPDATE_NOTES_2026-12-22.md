@@ -19,3 +19,4 @@
 - [12/23] Desktop: verified db.py PostgreSQL pool minconn=1 and TCP keepalives
 - [13/23] Tablet APK: verified MainActivity.java onShowFileChooser implementation
 - [14/23] Tablet APK: verified MainActivity.java JayraldinesBackup auto-backup and restore
+- [15/23] Tablet APK: verified app/build.gradle monotonic git rev-list versionCode
