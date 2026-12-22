@@ -16,3 +16,4 @@
 - [9/23] Desktop: verified utils/input_activation_guard.py scroll guard
 - [10/23] Desktop: verified Calendar DayCell class in calendar_page.py
 - [11/23] Desktop: verified BillingPage module presence in ui/billing_page.py
+- [12/23] Desktop: verified db.py PostgreSQL pool minconn=1 and TCP keepalives
