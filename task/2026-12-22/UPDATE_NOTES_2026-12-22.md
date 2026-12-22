@@ -17,3 +17,4 @@
 - [10/23] Desktop: verified Calendar DayCell class in calendar_page.py
 - [11/23] Desktop: verified BillingPage module presence in ui/billing_page.py
 - [12/23] Desktop: verified db.py PostgreSQL pool minconn=1 and TCP keepalives
+- [13/23] Tablet APK: verified MainActivity.java onShowFileChooser implementation
