@@ -12,3 +12,4 @@
 - [5/23] Desktop: verified SettingsPage module presence and layout
 - [6/23] Desktop: verified palette.py light_mode configuration
 - [7/23] Desktop: verified utils/icons.py SVG icon registry
+- [8/23] Desktop: verified styles/main.qss and styles/light.qss stylesheets
