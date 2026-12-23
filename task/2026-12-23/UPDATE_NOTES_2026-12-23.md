@@ -22,3 +22,4 @@
 - [15/25] Tablet: verified desktop-tablet launcher and spec files (main.py, tablet.spec)
 - [16/25] CI/CD: verified 4 GitHub Actions workflows in .github/workflows
 - [17/25] Tests: passed 67 pure-Python unit tests in root tests/unit
+- [18/25] Tests: noted 3 PySide6-dependent tests in test_booking_desktop_fixes.py fail without PySide6
