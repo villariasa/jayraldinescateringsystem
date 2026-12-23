@@ -27,3 +27,4 @@
 - [20/25] Tests: verified run_tests.bat test runner configuration
 - [21/25] Docs: verified Catering/ manuscript and PRD documentation files
 - [22/25] Workspace: confirmed untracked tablet webp assets remain excluded from staging
+- [23/25] Workspace: confirmed modified 2026-12-21 notes file remains unstaged
