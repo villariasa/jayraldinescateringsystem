@@ -11,3 +11,4 @@
 - [4/25] Desktop: verified UI pages inventory across 15 modules in ui/
 - [5/25] Desktop: verified utility modules inventory in utils/
 - [6/25] Desktop: verified db_sync_server.py and client_sync.py presence in utils/
+- [7/25] Desktop: verified SQL migration scripts in Catering_Present/jayraldines_catering
