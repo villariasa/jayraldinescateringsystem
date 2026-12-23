@@ -15,3 +15,4 @@
 - [8/25] Desktop: verified packaging and build scripts (build.ps1, build.sh, setup.ps1)
 - [9/25] Tablet PWA: verified backend version.py VERSION 1.0.14
 - [10/25] Tablet PWA: verified backend app.py, db.py, repository.py, and schema.py
+- [11/25] Tablet PWA: verified frontend manifest.json and service-worker.js presence
