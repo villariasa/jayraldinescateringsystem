@@ -9,3 +9,4 @@
 - [2/25] Desktop: verified version.py v4.8.9 and BUILD_ID 2026.12.13-v4.8.9
 - [3/25] Desktop: verified installer.iss AppVersion=4.8.9 and setup filename
 - [4/25] Desktop: verified UI pages inventory across 15 modules in ui/
+- [5/25] Desktop: verified utility modules inventory in utils/
