@@ -19,3 +19,4 @@
 - [12/25] Tablet PWA: verified kiosk_server_installer.iss and build_installer scripts
 - [13/25] Tablet APK: verified app/build.gradle compileSdk 34, minSdk 24, targetSdk 34
 - [14/25] Tablet APK: verified Java 17 compatibility and git rev-list versionCode logic
+- [15/25] Tablet: verified desktop-tablet launcher and spec files (main.py, tablet.spec)
