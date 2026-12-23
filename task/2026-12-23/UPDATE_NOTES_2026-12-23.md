@@ -21,3 +21,4 @@
 - [14/25] Tablet APK: verified Java 17 compatibility and git rev-list versionCode logic
 - [15/25] Tablet: verified desktop-tablet launcher and spec files (main.py, tablet.spec)
 - [16/25] CI/CD: verified 4 GitHub Actions workflows in .github/workflows
+- [17/25] Tests: passed 67 pure-Python unit tests in root tests/unit
