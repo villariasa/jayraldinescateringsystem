@@ -26,3 +26,4 @@
 - [19/25] Tests: verified 16 test modules in Catering_Present/jayraldines_catering/tests/unit
 - [20/25] Tests: verified run_tests.bat test runner configuration
 - [21/25] Docs: verified Catering/ manuscript and PRD documentation files
+- [22/25] Workspace: confirmed untracked tablet webp assets remain excluded from staging
