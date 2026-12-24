@@ -30,3 +30,4 @@
 - [23/34] CI/CD: verified copilot-setup-steps.yml and release.yml workflows
 - [24/34] Tests: passed 72 pure-Python unit tests in root tests/unit (6.70s)
 - [25/34] Tests: verified 16 test_*.py modules in Catering_Present/jayraldines_catering/tests/unit
+- [26/34] Tests: noted desktop unit tests require Catering_Present/jayraldines_catering on PYTHONPATH
