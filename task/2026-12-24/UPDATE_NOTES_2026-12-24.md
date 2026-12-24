@@ -34,3 +34,4 @@
 - [27/34] Docs: verified 286 documentation files in docs/ directory
 - [28/34] Docs: verified Catering/ manuscript, PRD-CATERING.md, and TASKLIST.md
 - [29/34] Docs: verified task/ history folders for 2026-12-13 and 2026-12-20 through 2026-12-23
+- [30/34] Workspace: confirmed untracked tablet webp assets remain excluded from staging
