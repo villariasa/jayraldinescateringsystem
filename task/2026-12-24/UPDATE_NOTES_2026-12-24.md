@@ -13,3 +13,4 @@
 - [6/34] Desktop: verified 16 Python modules in Catering_Present/jayraldines_catering/ui
 - [7/34] Desktop: verified 35 Python modules in Catering_Present/jayraldines_catering/utils
 - [8/34] Desktop: verified 35 Python modules in Catering_Present/jayraldines_catering/components
+- [9/34] Desktop: verified 2 style files in Catering_Present/jayraldines_catering/styles
