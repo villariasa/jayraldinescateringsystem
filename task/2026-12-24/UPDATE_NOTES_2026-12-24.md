@@ -21,3 +21,4 @@
 - [14/34] Tablet PWA: verified backend version.py VERSION 1.0.14
 - [15/34] Tablet PWA: verified 9 Python backend modules including exporter.py and importer.py
 - [16/34] Tablet PWA: verified frontend index.html, manifest.json, and service-worker.js
+- [17/34] Tablet PWA: verified kiosk_server_installer.iss and cross-platform run scripts
