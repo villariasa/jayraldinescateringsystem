@@ -22,3 +22,4 @@
 - [15/33] Tablet PWA: verified 9 Python backend modules including exporter.py and importer.py
 - [16/33] Tablet PWA: verified frontend index.html, manifest.json, and service-worker.js
 - [17/33] Tablet PWA: verified kiosk_server_installer.iss and cross-platform run scripts
+- [18/33] Tablet APK: verified build.gradle, settings.gradle, and gradle.properties
