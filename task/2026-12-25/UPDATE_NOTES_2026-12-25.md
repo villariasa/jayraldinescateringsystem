@@ -18,3 +18,4 @@
 - [11/33] Desktop: verified SQL migration scripts including cebu_address and device_monitoring
 - [12/33] Desktop: verified confirmed_only_views and fix_customer_ledger_view SQL migrations
 - [13/33] Desktop: verified sample_data, assets, and Excel import template files
+- [14/33] Tablet PWA: verified backend version.py VERSION 1.0.14
