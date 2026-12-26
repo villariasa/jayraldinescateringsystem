@@ -24,3 +24,4 @@
 - [17/31] Tablet PWA: verified kiosk_server_installer.iss and cross-platform run scripts
 - [18/31] Tablet APK: verified build.gradle, settings.gradle, and gradle.properties
 - [19/31] Tablet APK: verified gradlew and gradlew.bat wrapper scripts
+- [20/31] Tablet: verified main.py, tablet.spec, and pysidedeploy.spec launcher files
