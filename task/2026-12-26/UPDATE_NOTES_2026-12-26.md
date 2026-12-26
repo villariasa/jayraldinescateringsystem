@@ -16,3 +16,4 @@
 - [9/31] Desktop: verified 2 style files in Catering_Present/jayraldines_catering/styles
 - [10/31] Desktop: verified installer.iss, jayraldines.spec, and build_installer scripts
 - [11/31] Desktop: verified SQL migration scripts including cebu_address and device_monitoring
+- [12/31] Desktop: verified confirmed_only_views and fix_customer_ledger_view SQL migrations
