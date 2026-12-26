@@ -26,3 +26,4 @@
 - [19/31] Tablet APK: verified gradlew and gradlew.bat wrapper scripts
 - [20/31] Tablet: verified main.py, tablet.spec, and pysidedeploy.spec launcher files
 - [21/31] Tablet: verified build_apk.bat, build_apk.sh, and build_apk_autover.bat scripts
+- [22/31] CI/CD: verified build-tablet-apk.yml and build-windows-installer.yml workflows
