@@ -19,3 +19,4 @@
 - [12/31] Desktop: verified confirmed_only_views and fix_customer_ledger_view SQL migrations
 - [13/31] Desktop: verified sample_data, assets, and Excel import template files
 - [14/31] Tablet PWA: verified backend version.py VERSION 1.0.14
+- [15/31] Tablet PWA: verified 9 Python backend modules including exporter.py and importer.py
