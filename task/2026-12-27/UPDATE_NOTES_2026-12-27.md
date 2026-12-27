@@ -28,3 +28,4 @@
 - [14/27] Tablet PWA: verified backend version.py VERSION 1.0.14
 - [15/27] Tablet PWA: verified 9 Python backend modules in Tablet_PWA/backend
 - [16/27] Tablet APK: verified build.gradle, settings.gradle, and gradle.properties
+- [17/27] Tablet APK: verified gradlew and gradlew.bat wrapper scripts
