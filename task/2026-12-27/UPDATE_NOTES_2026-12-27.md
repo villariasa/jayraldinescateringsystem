@@ -29,3 +29,4 @@
 - [15/27] Tablet PWA: verified 9 Python backend modules in Tablet_PWA/backend
 - [16/27] Tablet APK: verified build.gradle, settings.gradle, and gradle.properties
 - [17/27] Tablet APK: verified gradlew and gradlew.bat wrapper scripts
+- [18/27] Tablet: verified main.py, tablet.spec, and pysidedeploy.spec launcher files
