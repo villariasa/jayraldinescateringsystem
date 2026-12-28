@@ -24,3 +24,4 @@
 - [17/44] Desktop: verified cebu_address_migration.sql and device_monitoring_migration.sql
 - [18/44] Desktop: verified confirmed_only_views_migration.sql and fix_customer_ledger_view.sql
 - [19/44] Desktop: verified all_in_one_import_template.xlsx and bookings_import_template.xlsx
+- [20/44] Desktop: verified sample_data and assets directories in Catering_Present/jayraldines_catering
