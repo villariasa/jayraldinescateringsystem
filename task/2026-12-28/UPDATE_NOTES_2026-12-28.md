@@ -34,3 +34,4 @@
 - [27/44] Tablet: verified version.py VERSION 0.1.1, BUILD_CODE 101, and SCHEMA_VERSION 1
 - [28/44] Tablet: verified main.py, tablet.spec, and pysidedeploy.spec launcher files
 - [29/44] Tablet: verified build_apk.bat, build_apk.sh, and build_apk_autover.bat scripts
+- [30/44] Tablet: verified build_tablet_installer.py, bump_version.py, and view_device_crash_logs.bat
