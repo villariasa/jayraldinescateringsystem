@@ -36,3 +36,4 @@
 - [29/44] Tablet: verified build_apk.bat, build_apk.sh, and build_apk_autover.bat scripts
 - [30/44] Tablet: verified build_tablet_installer.py, bump_version.py, and view_device_crash_logs.bat
 - [31/44] CI/CD: verified build-tablet-apk.yml and build-windows-installer.yml workflows
+- [32/44] CI/CD: verified copilot-setup-steps.yml and release.yml workflows
