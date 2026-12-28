@@ -38,3 +38,4 @@
 - [31/44] CI/CD: verified build-tablet-apk.yml and build-windows-installer.yml workflows
 - [32/44] CI/CD: verified copilot-setup-steps.yml and release.yml workflows
 - [33/44] Root: verified ARCHITECTURE.md, DATABASE_SPEC.md, and DEVICE_MONITORING_SPEC.md
+- [34/44] Root: verified RBAC_SECURITY_GUIDE.md, SECURITY_PLAN.md, and THEME_ENGINE_SPEC.md
