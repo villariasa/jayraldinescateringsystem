@@ -17,3 +17,4 @@
 - [10/44] Desktop: verified 35 Python modules in Catering_Present/jayraldines_catering/components
 - [11/44] Desktop: verified 2 style files in Catering_Present/jayraldines_catering/styles
 - [12/44] Desktop: verified installer.iss, jayraldines.spec, and package_installer.py
+- [13/44] Desktop: verified build.ps1, build.sh, and build_installer scripts
