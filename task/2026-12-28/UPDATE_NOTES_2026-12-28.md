@@ -20,3 +20,4 @@
 - [13/44] Desktop: verified build.ps1, build.sh, and build_installer scripts
 - [14/44] Desktop: verified setup.ps1, setup_linux.sh, and SETUP_WINDOWS.md
 - [15/44] Desktop: verified jayraldines_catering.sql and jayraldines_catering_clean.sql
+- [16/44] Desktop: verified analytics_functions_migration.sql and occasions_migration.sql
