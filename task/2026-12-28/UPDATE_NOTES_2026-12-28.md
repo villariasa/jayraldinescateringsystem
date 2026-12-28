@@ -30,3 +30,4 @@
 - [23/44] Tablet PWA: verified frontend index.html, manifest.json, and service-worker.js
 - [24/44] Tablet PWA: verified frontend animations, css, icons, images, js, and vendor folders
 - [25/44] Tablet APK: verified build.gradle, settings.gradle, and gradle.properties
+- [26/44] Tablet APK: verified gradlew and gradlew.bat wrapper scripts
