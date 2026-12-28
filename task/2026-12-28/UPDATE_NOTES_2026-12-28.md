@@ -41,3 +41,4 @@
 - [34/44] Root: verified RBAC_SECURITY_GUIDE.md, SECURITY_PLAN.md, and THEME_ENGINE_SPEC.md
 - [35/44] Root: verified release.bat, release.ps1, release.sh, and bump_version.py
 - [36/44] Root: verified run_desktop.bat, run_tablet.bat, run_tests.bat, and run_lan_sync_server.bat
+- [37/44] Tests: verified 16 test_*.py modules in Catering_Present/jayraldines_catering/tests/unit
