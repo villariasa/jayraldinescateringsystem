@@ -21,3 +21,4 @@
 - [14/44] Desktop: verified setup.ps1, setup_linux.sh, and SETUP_WINDOWS.md
 - [15/44] Desktop: verified jayraldines_catering.sql and jayraldines_catering_clean.sql
 - [16/44] Desktop: verified analytics_functions_migration.sql and occasions_migration.sql
+- [17/44] Desktop: verified cebu_address_migration.sql and device_monitoring_migration.sql
