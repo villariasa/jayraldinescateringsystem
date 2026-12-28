@@ -22,3 +22,4 @@
 - [15/44] Desktop: verified jayraldines_catering.sql and jayraldines_catering_clean.sql
 - [16/44] Desktop: verified analytics_functions_migration.sql and occasions_migration.sql
 - [17/44] Desktop: verified cebu_address_migration.sql and device_monitoring_migration.sql
+- [18/44] Desktop: verified confirmed_only_views_migration.sql and fix_customer_ledger_view.sql
