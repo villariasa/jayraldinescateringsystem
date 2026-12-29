@@ -9,3 +9,4 @@
 - [2/29] Git: verified 3610 baseline commits on main at 2edb0cee prior to 2026-12-29 sync
 - [3/29] Tests: passed 72 pure-Python unit tests in root tests/unit (10.07s)
 - [4/29] Tests: verified 40 test_*.py modules in root tests/unit
+- [5/29] Desktop: verified version.py __version__ 4.8.9 and BUILD_ID 2026.12.13-v4.8.9
