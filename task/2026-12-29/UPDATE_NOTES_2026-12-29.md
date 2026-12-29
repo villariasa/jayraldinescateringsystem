@@ -18,3 +18,4 @@
 - [11/29] Desktop: verified installer.iss, jayraldines.spec, and build_installer scripts
 - [12/29] Desktop: verified SQL migration scripts including cebu_address and device_monitoring
 - [13/29] Desktop: verified confirmed_only_views and fix_customer_ledger_view SQL migrations
+- [14/29] Desktop: verified sample_data, assets, and Excel import template files
