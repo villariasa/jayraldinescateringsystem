@@ -13,3 +13,4 @@
 - [6/29] Desktop: verified APP_NAME Jayraldine's Catering in version.py
 - [7/29] Desktop: verified 16 Python modules in Catering_Present/jayraldines_catering/ui
 - [8/29] Desktop: verified 35 Python modules in Catering_Present/jayraldines_catering/utils
+- [9/29] Desktop: verified 35 Python modules in Catering_Present/jayraldines_catering/components
