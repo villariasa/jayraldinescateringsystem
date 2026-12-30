@@ -14,3 +14,4 @@
 - [7/32] Desktop: verified main.py, run_daemon_server.py, and seed_catering_db.py
 - [8/32] Desktop: verified 16 Python modules in Catering_Present/jayraldines_catering/ui
 - [9/32] Desktop: verified 35 Python modules in Catering_Present/jayraldines_catering/utils
+- [10/32] Desktop: verified 35 Python modules in Catering_Present/jayraldines_catering/components
