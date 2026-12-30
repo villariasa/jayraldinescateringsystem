@@ -25,3 +25,4 @@
 - [18/32] Tablet PWA: verified frontend index.html, manifest.json, and service-worker.js
 - [19/32] Tablet APK: verified build.gradle, settings.gradle, and gradle.properties
 - [20/32] Tablet APK: verified gradlew and gradlew.bat wrapper scripts
+- [21/32] Tablet: verified version.py VERSION 0.1.1, BUILD_CODE 101, and SCHEMA_VERSION 1
